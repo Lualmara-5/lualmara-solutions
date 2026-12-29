@@ -1,0 +1,20 @@
+<a class="volver" routerLink="/solicitudes" queryParamsHandling="preserve">
+  <span class="icono icono-flecha" aria-hidden="true"></span> Volver a solicitudes
+</a>
+
+<section class="panel alta" aria-labelledby="titulo-alta">
+  <header>
+    <span class="estado-icono" aria-hidden="true"><span class="icono icono-mas"></span></span>
+    <div>
+      <h1 id="titulo-alta">Nueva solicitud</h1>
+      <p>Registra el problema o requerimiento que necesitas atender.</p>
+    </div>
+  </header>
+
+  <app-formulario-solicitud
+    [ocupado]="ocupado()"
+    [problema]="problema()"
+    (guardar)="crear($event)"
+    (cancelar)="volver()"
+  />
+</section>

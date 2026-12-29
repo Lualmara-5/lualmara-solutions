@@ -1,0 +1,77 @@
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.campos {
+  display: grid;
+  gap: 1.15rem;
+}
+.campo {
+  display: grid;
+  gap: 0.4rem;
+}
+label {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+select,
+input,
+textarea {
+  padding: 0.72rem 0.8rem;
+  width: 100%;
+  border-radius: 0.55rem;
+  border: 1px solid #c9d7e4;
+  background: #fbfcfe;
+  color: var(--texto);
+  font-size: 0.94rem;
+}
+textarea {
+  resize: vertical;
+  min-height: 8rem;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #627388;
+}
+select[aria-invalid='true'],
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: #b34438;
+}
+.auxiliar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.65rem;
+  min-height: 1rem;
+  font-size: 0.74rem;
+}
+.contador {
+  margin-left: auto;
+  color: var(--secundario);
+  font-variant-numeric: tabular-nums;
+}
+.mensaje {
+  color: #8d291e;
+}
+.error-formulario {
+  margin-top: 1rem;
+}
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  border-top: 1px solid var(--borde);
+  padding-top: 1rem;
+  margin-top: 1.2rem;
+}
+@media (max-width: 460px) {
+  .acciones {
+    flex-wrap: wrap;
+  }
+  .acciones button {
+    flex: 1 0 auto;
+  }
+}

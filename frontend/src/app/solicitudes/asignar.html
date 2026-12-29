@@ -1,0 +1,94 @@
+<section id="asignar-responsable" class="panel revision" aria-labelledby="titulo-revision">
+  <h2 id="titulo-revision">{{ solicitud().reasignacionPendienteId ? 'Reasignar responsable' : 'Asignar responsable' }}</h2>
+
+  @if (cargando()) {
+    <p role="status">Cargando categorías…</p>
+  } @else if (categorias().length) {
+    <form (submit)="$event.preventDefault(); confirmar(motivoPrioridad.value)">
+      <fieldset class="formulario" [disabled]="enviando()">
+        @if (solicitud().reasignacionPendienteId) {
+          <p>Categoría: {{ solicitud().categoria?.nombre }}</p>
+        } @else {
+          <div class="campo">
+            <label for="categoria-revisada">Categoría revisada</label>
+            <select id="categoria-revisada" #selectorCategoria
+              (change)="revisar(selectorCategoria.value)" required>
+              <option value="" [selected]="!categoria()">Selecciona una categoría</option>
+              @for (opcion of categorias(); track opcion.codigo) {
+                <option [value]="opcion.codigo" [selected]="opcion.codigo === categoria()">{{ opcion.nombre }}</option>
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="prioridad-asignacion">Prioridad</label>
+            <select id="prioridad-asignacion" #selectorPrioridad (change)="seleccionarPrioridad(selectorPrioridad.value)">
+              @for (nivel of prioridades; track nivel) {
+                <option [value]="nivel" [selected]="prioridad() === nivel">{{ nombresPrioridad[nivel] }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="campo" [hidden]="!cambiaPrioridad()">
+          <label for="motivo-prioridad-asignacion">Motivo del cambio de prioridad</label>
+          <textarea id="motivo-prioridad-asignacion" #motivoPrioridad rows="3" maxlength="4000"
+            [required]="cambiaPrioridad()" [disabled]="!cambiaPrioridad()"></textarea>
+        </div>
+
+        @let opciones = candidatos();
+        @if (opciones.tipo === 'datos' && opciones.cuentas.length) {
+          <fieldset class="candidatos">
+            <legend>Responsable</legend>
+            <div class="tarjetas">
+              @for (cuenta of opciones.cuentas; track cuenta.id) {
+                <label class="candidato" [class.recomendado]="cuenta.recomendado">
+                  <input type="radio" name="responsable" [value]="cuenta.id" required
+                    [checked]="cuenta.id === responsable()" (change)="responsable.set(cuenta.id)" />
+                  <span class="identidad">
+                    <strong>{{ cuenta.nombre }}</strong>
+                    <span class="usuario">{{ cuenta.usuario }}</span>
+                    <span class="etiquetas">
+                      @if (cuenta.recomendado) {
+                        <span class="etiqueta sugerencia">Recomendada</span>
+                      }
+                      <span class="etiqueta" [class.libre]="!cuenta.solicitudesActivas" [class.carga]="cuenta.solicitudesActivas">
+                        @if (!cuenta.solicitudesActivas) { Libre · }
+                        {{ cuenta.solicitudesActivas }} de {{ cuenta.limite ?? 3 }} cupos
+                      </span>
+                    </span>
+                  </span>
+                </label>
+              }
+            </div>
+          </fieldset>
+        } @else if (opciones.tipo === 'datos') {
+          <p role="status">No hay responsables elegibles para esta categoría.</p>
+        } @else if (opciones.tipo === 'cargando') {
+          <p role="status">Buscando responsables…</p>
+        } @else if (opciones.tipo === 'error' && !problema()) {
+          <p class="aviso aviso-error" role="alert">{{ opciones.detalle }}</p>
+          <button class="boton boton-secundario" type="button" (click)="revisar(categoria())">
+            Reintentar responsables
+          </button>
+        }
+
+        @if (problema()) {
+          <p class="aviso aviso-error" role="alert">{{ problema() }}</p>
+        }
+        <div class="acciones">
+          <button class="boton boton-secundario" type="button" (click)="cancelada.emit()">Cancelar</button>
+          <button class="boton boton-principal" type="submit" [disabled]="!responsable() || enviando()">
+            @if (enviando()) { Guardando… }
+            @else if (solicitud().reasignacionPendienteId) { Confirmar reasignación }
+            @else { Confirmar asignación }
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  } @else {
+    <p class="aviso aviso-error" role="alert">{{ problema() }}</p>
+    <div class="acciones">
+      <button class="boton boton-secundario" type="button" (click)="cancelada.emit()">Cancelar</button>
+      <button class="boton boton-principal" type="button" (click)="cargar()">Reintentar</button>
+    </div>
+  }
+</section>

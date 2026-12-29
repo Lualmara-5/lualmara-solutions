@@ -1,0 +1,105 @@
+<form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+  <fieldset [disabled]="ocupado()" [attr.aria-busy]="ocupado()">
+    <div class="campos">
+      @if (permiteCategoria()) {
+        <div class="campo">
+          @if (categorias(); as opciones) {
+            <label for="solicitud-categoria">Categoría</label>
+            <select
+              id="solicitud-categoria"
+              name="categoria"
+              formControlName="categoria"
+              [attr.aria-required]="!inicial()"
+              [attr.aria-invalid]="!!error('categoria')"
+              [attr.aria-describedby]="error('categoria') ? 'categoria-error' : null"
+            >
+              <option value="" [disabled]="!!inicial()?.categoria">
+                {{ inicial() ? 'Sin categoría' : 'Selecciona una categoría' }}
+              </option>
+              @for (categoria of opciones; track categoria.codigo) {
+                <option [value]="categoria.codigo">{{ categoria.nombre }}</option>
+              }
+            </select>
+            @if (error('categoria'); as mensaje) {
+              <p id="categoria-error" class="mensaje" role="alert">{{ mensaje }}</p>
+            }
+          } @else if (falloCategorias()) {
+            <p class="mensaje" role="alert">No se pudieron cargar las categorías.</p>
+            <button type="button" class="boton boton-secundario" (click)="cargarCategorias()">
+              Reintentar categorías
+            </button>
+          } @else {
+            <p role="status">Cargando categorías…</p>
+          }
+        </div>
+      }
+      <div class="campo">
+        <label for="solicitud-titulo">Título</label>
+        <input
+          id="solicitud-titulo"
+          name="titulo"
+          type="text"
+          formControlName="titulo"
+          placeholder="Ej. Error al iniciar sesión"
+          [maxlength]="maxTitulo"
+          [attr.aria-invalid]="!!error('titulo')"
+          [attr.aria-describedby]="
+            error('titulo') ? 'titulo-contador titulo-error' : 'titulo-contador'
+          "
+          required
+        />
+        <div class="auxiliar">
+          @if (error('titulo'); as mensaje) {
+            <p id="titulo-error" class="mensaje" role="alert">{{ mensaje }}</p>
+          }
+          <span id="titulo-contador" class="contador"
+            >{{ formulario.controls.titulo.value.length }}/{{ maxTitulo }}</span
+          >
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="solicitud-descripcion">Descripción</label>
+        <textarea
+          id="solicitud-descripcion"
+          name="descripcion"
+          formControlName="descripcion"
+          rows="6"
+          placeholder="Describe qué ocurrió y añade los detalles necesarios."
+          [maxlength]="maxDescripcion"
+          [attr.aria-invalid]="!!error('descripcion')"
+          [attr.aria-describedby]="
+            error('descripcion') ? 'descripcion-contador descripcion-error' : 'descripcion-contador'
+          "
+          required
+        ></textarea>
+        <div class="auxiliar">
+          @if (error('descripcion'); as mensaje) {
+            <p id="descripcion-error" class="mensaje" role="alert">{{ mensaje }}</p>
+          }
+          <span id="descripcion-contador" class="contador"
+            >{{ formulario.controls.descripcion.value.length }}/{{ maxDescripcion }}</span
+          >
+        </div>
+      </div>
+    </div>
+
+    @if (problema(); as fallo) {
+      <p class="aviso aviso-error error-formulario" role="alert">{{ fallo.detalle }}</p>
+    }
+    <div class="acciones">
+      <button type="button" class="boton boton-secundario" (click)="cancelar.emit()">
+        Cancelar
+      </button>
+      <button type="submit" class="boton boton-principal">
+        @if (ocupado()) {
+          Guardando…
+        } @else if (inicial()) {
+          Guardar cambios
+        } @else {
+          Crear solicitud
+        }
+      </button>
+    </div>
+  </fieldset>
+</form>

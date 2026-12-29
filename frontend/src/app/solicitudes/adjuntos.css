@@ -1,0 +1,73 @@
+.adjuntos {
+  padding: clamp(1rem, 4vw, 1.6rem);
+  margin-bottom: 1rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.archivos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.archivos li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  padding-block: 0.65rem;
+  border-bottom: 1px solid #e9eef4;
+}
+
+.archivo,
+.campo-adjunto,
+.formulario-adjunto {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.archivo a {
+  color: var(--petroleo);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.archivo span,
+#limites-adjuntos {
+  color: var(--secundario);
+  font-size: 0.85rem;
+}
+
+.formulario-adjunto label {
+  font-weight: 650;
+}
+
+.formulario-adjunto h3 {
+  overflow-wrap: anywhere;
+}
+
+.campo-adjunto[hidden] {
+  display: none;
+}
+
+.campo-adjunto textarea {
+  max-width: 34rem;
+  border: 1px solid #c9d7e4;
+  border-radius: 0.55rem;
+  padding: 0.6rem;
+  color: var(--texto);
+  font: inherit;
+}
+
+.acciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.acciones input {
+  max-width: 100%;
+}

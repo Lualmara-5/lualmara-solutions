@@ -1,0 +1,161 @@
+:host {
+  flex: 1 1 23rem;
+  min-width: 0;
+  max-width: 32rem;
+}
+
+.formulario {
+  position: relative;
+}
+
+.entrada {
+  --foco: var(--petroleo);
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid #71879b;
+  border-radius: 0.55rem;
+  background: white;
+  color: var(--texto);
+}
+
+.entrada:focus-within {
+  outline: 2px solid #72bfb1;
+  outline-offset: 2px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: inherit;
+  padding-inline: 0.8rem;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+
+input:focus {
+  outline: none;
+}
+
+.enviar,
+.lupa-movil {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-width: 2.6rem;
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--petroleo);
+}
+
+.enviar:hover:not(:disabled) {
+  background: #eaf5f2;
+}
+
+.enviar:disabled {
+  opacity: 0.5;
+}
+
+.lupa-movil {
+  display: none;
+}
+
+.icono-busqueda {
+  width: 0.77rem;
+  height: 0.77rem;
+  position: relative;
+  margin: 0 -0.12rem 0.13rem 0;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.icono-busqueda::after {
+  content: '';
+  position: absolute;
+  top: 0.52rem;
+  left: 0.48rem;
+  width: 0.38rem;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: rotate(45deg);
+  transform-origin: left center;
+}
+
+.sugerencias {
+  --foco: var(--petroleo);
+  position: absolute;
+  z-index: 4;
+  inset-inline: 0;
+  top: calc(100% + 0.45rem);
+  max-height: min(26rem, 65dvh);
+  overflow: auto;
+  border: 1px solid var(--borde);
+  border-radius: 0.7rem;
+  background: white;
+  color: var(--texto);
+  box-shadow: 0 0.65rem 1.8rem #0e1f3650;
+}
+
+.sugerencias p,
+.ver-todos {
+  padding: 0.75rem;
+}
+
+.ver-todos {
+  display: block;
+  color: var(--petroleo);
+  font-weight: 720;
+}
+
+.ver-todos:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 760px) {
+  :host {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+  }
+
+  .lupa-movil {
+    display: grid;
+    border: 1px solid #71879b;
+    background: #203a55;
+    color: white;
+  }
+
+  .formulario {
+    display: none;
+    position: absolute;
+    z-index: 4;
+    inset-inline: 1rem;
+    top: 100%;
+    padding: 0.55rem;
+    border: 1px solid var(--borde);
+    border-radius: 0.7rem;
+    background: white;
+    box-shadow: 0 0.65rem 1.8rem #0e1f3650;
+  }
+
+  .entrada:focus-within {
+    outline-color: var(--petroleo);
+  }
+
+  .formulario.desplegado {
+    display: block;
+  }
+
+  .sugerencias {
+    position: static;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    max-height: 55dvh;
+  }
+}

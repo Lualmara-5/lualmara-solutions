@@ -1,0 +1,142 @@
+.portada,
+.cabecera-carga,
+.fila-carga {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+}
+.portada {
+  margin-bottom: 1.25rem;
+}
+.portada h1 {
+  font-size: clamp(1.8rem, 3.7vw, 2.35rem);
+}
+.indicadores {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+.bloque {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: clamp(0.9rem, 2.5vw, 1.4rem);
+}
+.bloque h2 {
+  font-size: 1.25rem;
+}
+.bloque p,
+.periodo label,
+.muestra,
+.etiquetas {
+  color: var(--secundario);
+  font-size: 0.88rem;
+}
+.bloque .aviso-error {
+  color: #8d291e;
+}
+.bloque > button {
+  justify-self: start;
+}
+.periodo,
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.55rem;
+}
+.periodo label {
+  display: grid;
+  gap: 0.25rem;
+}
+.periodo input {
+  min-height: 43px;
+  padding-inline: 0.55rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.5rem;
+  background: var(--blanco);
+  color: var(--texto);
+}
+.desglose {
+  display: grid;
+  gap: 0.45rem;
+}
+.desglose h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.medianas,
+.volumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.55rem;
+  margin: 0;
+}
+.volumen {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+}
+.medianas > div,
+.volumen a {
+  padding: 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.65rem;
+  background: #f5f8fb;
+}
+.volumen a {
+  display: grid;
+  align-content: space-between;
+}
+.volumen a:hover {
+  border-color: var(--petroleo);
+  text-decoration: underline;
+}
+.volumen span,
+.medianas dt,
+.fila-carga {
+  font-size: 0.9rem;
+}
+.medianas dd {
+  margin: 0;
+}
+.mediana {
+  color: var(--petroleo);
+  font-size: 1.55rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.responsables {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.responsables li {
+  display: grid;
+  gap: 0.4rem;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--borde);
+  overflow-wrap: anywhere;
+}
+.fila-carga span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.barra-carga {
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #e6edf3;
+}
+.barra-carga span {
+  display: block;
+  height: 0.45rem;
+  background: var(--petroleo);
+}
+.barra-carga .llena {
+  background: #986011;
+}
+@media (min-width: 1050px) {
+  .indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

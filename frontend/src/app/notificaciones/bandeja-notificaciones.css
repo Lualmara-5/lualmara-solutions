@@ -1,0 +1,19 @@
+.bandeja-avisos {
+  max-width: 54rem;
+  padding: clamp(1rem, 4vw, 1.6rem);
+  display: grid;
+  gap: 0.85rem;
+}
+
+header,
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.paginacion {
+  justify-content: flex-end;
+}

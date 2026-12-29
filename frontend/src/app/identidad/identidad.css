@@ -1,0 +1,83 @@
+.identidad {
+  padding: clamp(1.25rem, 4vw, 2.2rem);
+}
+.entrada {
+  max-width: 28rem;
+  margin: clamp(1rem, 6vw, 4rem) auto 0;
+}
+.perfil {
+  max-width: 44rem;
+}
+h1 {
+  font-size: clamp(1.55rem, 4vw, 2rem);
+  margin-bottom: 1.35rem;
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+form button {
+  margin-top: 0.7rem;
+}
+label, dt {
+  font-weight: 650;
+  font-size: 0.9rem;
+}
+input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #9caec0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.5rem;
+  color: var(--texto);
+}
+#ayuda-usuario {
+  font-size: 0.85rem;
+  color: var(--secundario);
+}
+label[for='clave'] {
+  margin-top: 0.5rem;
+}
+dl {
+  margin: 0;
+}
+dl > div {
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--borde);
+}
+dd {
+  margin: 0.2rem 0 0;
+  overflow-wrap: anywhere;
+}
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+}
+.roles li {
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.4rem;
+  color: #234f87;
+  background: #e9f2fc;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.disponibilidad-perfil {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--borde);
+  padding-top: 1rem;
+}
+
+.disponibilidad-perfil h2 {
+  font-size: 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.disponibilidad-perfil .boton,
+.disponibilidad-perfil .aviso {
+  margin-top: 0.6rem;
+}

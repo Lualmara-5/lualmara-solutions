@@ -1,0 +1,20 @@
+<ul class="resultados" role="list">
+  @for (resultado of resultados(); track resultado.id) {
+    <li>
+      <a [routerLink]="['/solicitudes', resultado.id]"
+        [queryParams]="{ origen: 'busqueda', q: consulta(), pagina: pagina() || null }"
+        (click)="abierto.emit()">
+        <div class="identidad">
+          <strong>{{ resultado.titulo }}</strong>
+          <span>#{{ resultado.id }} · {{ resultado.categoria ?? 'Sin categoría' }}</span>
+        </div>
+        <div class="etiquetas">
+          <span class="estado" [attr.data-estado]="resultado.estado">{{ estados[resultado.estado] }}</span>
+          <span class="etiqueta-prioridad" [attr.data-prioridad]="resultado.prioridad">
+            {{ prioridades[resultado.prioridad] }}
+          </span>
+        </div>
+      </a>
+    </li>
+  }
+</ul>

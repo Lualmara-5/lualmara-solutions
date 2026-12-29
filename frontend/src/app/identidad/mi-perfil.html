@@ -1,0 +1,39 @@
+@if (perfil(); as cuenta) {
+  <section class="panel identidad perfil" aria-labelledby="titulo-perfil">
+    <h1 id="titulo-perfil">Mi perfil</h1>
+    <dl>
+      <div><dt>Nombre</dt><dd>{{ cuenta.nombre }}</dd></div>
+      <div><dt>Usuario</dt><dd>{{ cuenta.usuario }}</dd></div>
+      <div><dt>Correo corporativo</dt><dd>{{ cuenta.correo }}</dd></div>
+      <div>
+        <dt>Roles</dt>
+        <dd>
+          <ul class="roles" aria-label="Roles de la cuenta">
+            @for (rol of cuenta.roles; track rol) {
+              <li>{{ nombres[rol] }}</li>
+            }
+          </ul>
+        </dd>
+      </div>
+    </dl>
+    @if (cuenta.roles.includes('RESPONSABLE')) {
+      <section class="disponibilidad-perfil" aria-labelledby="titulo-disponibilidad">
+        <h2 id="titulo-disponibilidad">Disponibilidad para nuevas solicitudes</h2>
+        @if (disponibilidad(); as carga) {
+          <p><strong>{{ carga.disponible ? (carga.ocupada ? 'Ocupada' : 'Disponible') : 'No disponible' }}</strong>
+            · {{ carga.solicitudesActivas }} de {{ carga.limite }} cupos</p>
+          <button class="boton boton-secundario" type="button" [disabled]="ocupado()"
+            (click)="cambiarDisponibilidad()">
+            {{ carga.disponible ? 'Marcar como no disponible' : 'Marcar como disponible' }}
+          </button>
+        } @else if (ocupado()) {
+          <p role="status">Cargando disponibilidad…</p>
+        } @else {
+          <button class="boton boton-secundario" type="button" (click)="cargarDisponibilidad()">Reintentar</button>
+        }
+        @if (problema()) { <p class="aviso aviso-error" role="alert">{{ problema() }}</p> }
+        @if (confirmacion()) { <p class="aviso aviso-exito" role="status">{{ confirmacion() }}</p> }
+      </section>
+    }
+  </section>
+}

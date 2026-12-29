@@ -1,0 +1,42 @@
+<section class="panel pagina-busqueda" aria-labelledby="titulo-busqueda">
+  <h1 #titulo id="titulo-busqueda" tabindex="-1">Resultados de búsqueda</h1>
+  @let resultado = vista();
+  @switch (resultado.tipo) {
+    @case ('inicial') {
+      <p>Escribe un ID, título o descripción en el buscador.</p>
+    }
+    @case ('cargando') {
+      <p role="status">Buscando «{{ resultado.consulta }}»…</p>
+    }
+    @case ('error') {
+      <p class="aviso aviso-error" role="alert">{{ resultado.detalle }}</p>
+      <div>
+        <button class="boton boton-secundario" type="button" (click)="reintentar()">Reintentar</button>
+      </div>
+    }
+    @case ('datos') {
+      @let pagina = resultado.pagina;
+      <p role="status">
+        {{ pagina.totalElementos | number }} {{ pagina.totalElementos === 1 ? 'resultado' : 'resultados' }}
+        para «{{ resultado.consulta }}»
+      </p>
+      @if (pagina.contenido.length) {
+        <app-lista-resultados-busqueda [resultados]="pagina.contenido" [consulta]="resultado.consulta"
+          [pagina]="pagina.pagina" />
+        @if (pagina.totalPaginas > 1) {
+          <div class="paginacion" aria-label="Paginación">
+            <button class="boton boton-secundario" type="button" [disabled]="pagina.pagina === 0"
+              (click)="irPagina(pagina.pagina - 1)">Anterior</button>
+            <span>Página {{ pagina.pagina + 1 }} de {{ pagina.totalPaginas }}</span>
+            <button class="boton boton-secundario" type="button" [disabled]="pagina.pagina + 1 >= pagina.totalPaginas"
+              (click)="irPagina(pagina.pagina + 1)">Siguiente</button>
+          </div>
+        }
+      } @else if (pagina.totalElementos) {
+        <div>
+          <button class="boton boton-secundario" type="button" (click)="irPagina(0)">Ir a la primera página</button>
+        </div>
+      }
+    }
+  }
+</section>

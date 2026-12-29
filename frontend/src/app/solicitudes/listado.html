@@ -1,0 +1,315 @@
+<section class="portada" aria-labelledby="titulo-listado">
+  <div class="portada-copy">
+    <h1 id="titulo-listado">{{ titulo }}</h1>
+  </div>
+  <div class="portada-ilustracion" aria-hidden="true">
+    <div class="ficha ficha-atras"></div>
+    <div class="ficha ficha-frente"><i></i><i></i><i></i></div>
+  </div>
+  @if (ambito === 'PROPIAS') {
+    <a
+      class="boton boton-principal portada-accion"
+      routerLink="/solicitudes/nueva"
+      queryParamsHandling="preserve"
+    >
+      <span class="icono icono-mas" aria-hidden="true"></span>
+      Nueva solicitud
+    </a>
+  }
+</section>
+
+@if (ambito === 'TODAS') {
+  @let resumen = bandeja();
+  <nav class="pendientes" aria-label="Solicitudes pendientes">
+    @for (acceso of accesos; track acceso.clave) {
+      <a class="panel pendiente" routerLink="."
+        [queryParams]="parametros(acceso.parametros)"
+        routerLinkActive="pendiente-activo" [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page" (click)="restaurarBorrador()">
+        <span>{{ acceso.nombre }}</span>
+        @if (resumen) {
+          <strong>{{ resumen.pendientes[acceso.clave] | number }}</strong>
+        }
+      </a>
+    }
+  </nav>
+  @if (resumen === null) {
+    <div class="aviso-categorias">
+      <span role="alert">No se pudieron cargar los conteos ni las opciones de responsable.</span>
+      <button type="button" class="boton boton-secundario" (click)="reintentar()">Reintentar</button>
+    </div>
+  }
+}
+
+<section class="panel bandeja" aria-labelledby="titulo-bandeja">
+  @let resultado = vista();
+  <header class="bandeja-cabecera">
+    <div>
+      <h2 id="titulo-bandeja">Bandeja de solicitudes</h2>
+      @if (resultado.tipo === 'datos') {
+        <p class="total" aria-live="polite">
+          {{ resultado.pagina.totalElementos | number }}
+          {{ resultado.pagina.totalElementos === 1 ? 'solicitud' : 'solicitudes' }}
+        </p>
+      }
+    </div>
+    @let actual = borrador();
+    <form class="filtros" [class.filtros-coordinacion]="ambito === 'TODAS'" (submit)="aplicarFiltros($event)">
+      @if (ambito === 'TODAS') {
+        <div class="filtro filtro-busqueda">
+          <label for="filtro-busqueda">Buscar solicitudes</label>
+          <input id="filtro-busqueda" type="search" maxlength="200" placeholder="ID, título o descripción"
+            #busqueda [value]="actual.q" (input)="editarFiltro('q', busqueda.value)" />
+        </div>
+      }
+      <div class="filtro">
+        <label for="filtro-categoria">Categoría</label>
+        <select id="filtro-categoria" #categoriaFiltro [disabled]="!categorias()"
+          (change)="editarFiltro('categoria', categoriaFiltro.value)">
+          <option value="" [selected]="!actual.categoria">Todas las categorías</option>
+          @for (categoria of categorias() ?? []; track categoria.codigo) {
+            <option [value]="categoria.codigo" [selected]="actual.categoria === categoria.codigo">
+              {{ categoria.nombre }}
+            </option>
+          }
+          <option value="SIN_CATEGORIA" [selected]="actual.categoria === 'SIN_CATEGORIA'">Sin categoría</option>
+        </select>
+      </div>
+      <div class="filtro">
+        <label for="filtro-estado">Estado</label>
+        <select id="filtro-estado" #estadoFiltro (change)="editarEstado(estadoFiltro.value)">
+          <option value="" [selected]="!actual.estado">Todos los estados</option>
+          @for (estado of estados; track estado) {
+            <option [value]="estado" [selected]="actual.estado === estado">
+              {{ nombres[estado] }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="filtro">
+        <label for="filtro-prioridad">Prioridad</label>
+        <select id="filtro-prioridad" #prioridadFiltro (change)="editarPrioridad(prioridadFiltro.value)">
+          <option value="" [selected]="!actual.prioridad">Todas las prioridades</option>
+          @for (prioridad of prioridades; track prioridad) {
+            <option [value]="prioridad" [selected]="actual.prioridad === prioridad">
+              {{ nombresPrioridad[prioridad] }}
+            </option>
+          }
+        </select>
+      </div>
+      @if (ambito === 'TODAS') {
+        <div class="filtro">
+          <label for="filtro-responsable">Responsable actual</label>
+          <select id="filtro-responsable" #responsable (change)="editarFiltro('responsable', responsable.value)">
+            <option value="" [selected]="!actual.responsable">Todos los responsables</option>
+            <option value="SIN_RESPONSABLE" [selected]="actual.responsable === 'SIN_RESPONSABLE'">Sin responsable</option>
+            @for (opcion of bandeja()?.responsables ?? []; track opcion.id) {
+              <option [value]="opcion.id" [selected]="actual.responsable === opcion.id">
+                {{ opcion.nombre }} · #{{ opcion.id }}
+              </option>
+            }
+            @if (actual.responsable && actual.responsable !== 'SIN_RESPONSABLE' && !responsableVisible()) {
+              <option [value]="actual.responsable" selected>Responsable #{{ actual.responsable }}</option>
+            }
+          </select>
+        </div>
+        <fieldset class="filtro-fechas">
+          <legend>Período (UTC)</legend>
+          @let fechaDesde = actual.hito ? actual.hitoDesde : actual.creadaDesde;
+          @let fechaHasta = actual.hito ? actual.hitoHasta : actual.creadaHasta;
+          <div class="filtro">
+            <label for="filtro-hito">Fecha de</label>
+            <select id="filtro-hito" #hito (change)="editarHito(hito.value)">
+              <option value="" [selected]="!actual.hito">Creación</option>
+              <option value="PRIMERA_RESOLUCION" [selected]="actual.hito === 'PRIMERA_RESOLUCION'">Primera resolución</option>
+              <option value="CIERRE" [selected]="actual.hito === 'CIERRE'">Cierre</option>
+            </select>
+          </div>
+          <div class="filtro">
+            <label for="filtro-desde">Desde</label>
+            <input id="filtro-desde" type="date" #desde [value]="fechaDesde" [required]="!!actual.hito"
+              [attr.max]="fechaHasta || '9999-12-31'"
+              (input)="editarFiltro(actual.hito ? 'hitoDesde' : 'creadaDesde', desde.value)" />
+          </div>
+          <div class="filtro">
+            <label for="filtro-hasta">Hasta</label>
+            <input id="filtro-hasta" type="date" #hasta [value]="fechaHasta" max="9999-12-31" [required]="!!actual.hito"
+              [attr.min]="fechaDesde || null"
+              (input)="editarFiltro(actual.hito ? 'hitoHasta' : 'creadaHasta', hasta.value)" />
+          </div>
+        </fieldset>
+      }
+      @if (ambito === 'TODAS' || ambito === 'ASIGNADAS') {
+        <div class="filtro">
+          <label for="filtro-orden">Orden</label>
+          <select id="filtro-orden" #orden (change)="editarOrden(orden.value)">
+            <option value="recientes" [selected]="!actual.antiguasPrimero && !actual.prioridadPrimero">
+              Más recientes primero
+            </option>
+            @if (ambito === 'TODAS') {
+              <option value="antiguas" [selected]="actual.antiguasPrimero && !actual.prioridadPrimero">
+                Más antiguas primero
+              </option>
+            }
+            <option value="prioridad" [selected]="actual.prioridadPrimero">Mayor prioridad primero</option>
+          </select>
+        </div>
+      }
+      @if (ambito === 'TODAS') {
+        <div class="acciones-filtros">
+          <label class="filtro-casilla">
+            <input type="checkbox" #reasignacion [checked]="actual.reasignacionPendiente"
+              (change)="editarFiltro('reasignacionPendiente', reasignacion.checked)" />
+            Reasignación pendiente
+          </label>
+          <button type="submit" class="boton boton-principal">Aplicar filtros</button>
+          <button type="button" class="boton boton-secundario" (click)="limpiarFiltros()">Limpiar filtros</button>
+        </div>
+      }
+    </form>
+  </header>
+  @if (categorias() === null) {
+    <div class="aviso-categorias">
+      <span role="alert">No se pudieron cargar las categorías.</span>
+      <button type="button" class="boton boton-secundario" (click)="reintentar()">Reintentar</button>
+    </div>
+  }
+
+  @switch (resultado.tipo) {
+    @case ('cargando') {
+      <div class="estado-vista" role="status">
+        <p>Cargando solicitudes…</p>
+      </div>
+    }
+    @case ('error') {
+      <div class="estado-vista" role="alert">
+        <h2>No se pudo cargar el listado</h2>
+        <p>{{ resultado.detalle }}</p>
+        <button type="button" class="boton boton-secundario" (click)="reintentar()">
+          Reintentar
+        </button>
+      </div>
+    }
+    @case ('datos') {
+      @let pagina = resultado.pagina;
+
+      @if (pagina.contenido.length) {
+        <table role="table" aria-labelledby="titulo-bandeja">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col">Solicitud</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Prioridad</th>
+              <th scope="col">Fecha de creación</th>
+              <th scope="col"><span class="solo-lector">Detalle</span></th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (solicitud of pagina.contenido; track solicitud.id) {
+              <tr role="row">
+                <td role="cell" class="col-solicitud">
+                  <span class="solicitud-marca" aria-hidden="true">
+                    <span class="icono icono-lista"></span>
+                  </span>
+                  <div class="solicitud-texto">
+                    <strong>{{ solicitud.titulo }}</strong>
+                    <span>#{{ solicitud.id }} · {{ solicitud.categoria?.nombre ?? 'Sin categoría' }}</span>
+                    @if (ambito === 'TODAS') {
+                      <span>{{ solicitud.responsable?.nombre ?? 'Sin responsable' }}</span>
+                    }
+                    @if (solicitud.reasignacionPendienteId) { <span>Reasignación pendiente</span> }
+                    @if (solicitud.reduccionCapacidad && !solicitud.reduccionCapacidad.aprobada) {
+                      <span>Reducción de cupos pendiente</span>
+                    }
+                  </div>
+                </td>
+                <td role="cell" class="col-estado">
+                  <span class="estado" [attr.data-estado]="solicitud.estado">{{
+                    nombres[solicitud.estado]
+                  }}</span>
+                </td>
+                <td role="cell" class="col-prioridad">
+                  <span class="etiqueta-prioridad" [attr.data-prioridad]="solicitud.prioridad">
+                    {{ nombresPrioridad[solicitud.prioridad] }}
+                  </span>
+                </td>
+                <td role="cell" class="col-fecha">
+                  <time [attr.datetime]="solicitud.fechaCreacion">{{
+                    solicitud.fechaCreacion | date: 'd MMM y' : (ambito === 'TODAS' ? '+0000' : undefined)
+                  }}</time>
+                </td>
+                <td role="cell" class="col-accion">
+                  <a
+                    class="detalle-enlace"
+                    [routerLink]="['/solicitudes', solicitud.id]"
+                    [queryParams]="{ ambito }"
+                    queryParamsHandling="merge"
+                    [attr.aria-label]="'Ver detalle de ' + solicitud.titulo"
+                  >
+                    <span>Ver detalle</span
+                    ><span
+                      class="icono icono-flecha icono-flecha-derecha"
+                      aria-hidden="true"
+                    ></span>
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <div class="estado-vista">
+          <span class="estado-icono" aria-hidden="true"
+            ><span class="icono icono-lista"></span
+          ></span>
+          @if (pagina.totalElementos > 0) {
+            <h2>No hay solicitudes en esta página</h2>
+            <button type="button" class="boton boton-secundario" (click)="irPagina(0)">
+              Ir a la primera página
+            </button>
+          } @else if (hayFiltros()) {
+            <h2>No hay solicitudes con estos filtros</h2>
+            <button type="button" class="boton boton-secundario" (click)="limpiarFiltros()">
+              Limpiar filtros
+            </button>
+          } @else {
+            @if (ambito === 'ASIGNADAS') {
+              <h2>Aún no tienes solicitudes asignadas</h2>
+            } @else {
+              <h2>Aún no hay solicitudes</h2>
+            }
+          }
+        </div>
+      }
+
+      @if (pagina.totalPaginas > 1 && pagina.contenido.length) {
+        <footer class="paginador">
+          <p>
+            Mostrando {{ pagina.pagina * pagina.tamano + 1 }}–{{
+              pagina.pagina * pagina.tamano + pagina.contenido.length
+            }}
+            de {{ pagina.totalElementos | number }}
+          </p>
+          <div aria-label="Paginación">
+            <button
+              type="button"
+              class="boton boton-secundario"
+              [disabled]="pagina.pagina === 0"
+              (click)="irPagina(pagina.pagina - 1)"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              class="boton boton-secundario"
+              [disabled]="pagina.pagina + 1 >= pagina.totalPaginas"
+              (click)="irPagina(pagina.pagina + 1)"
+            >
+              Siguiente
+            </button>
+          </div>
+        </footer>
+      }
+    }
+  }
+</section>

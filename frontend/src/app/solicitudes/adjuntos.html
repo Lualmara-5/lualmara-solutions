@@ -1,0 +1,92 @@
+<section class="panel adjuntos" aria-labelledby="titulo-adjuntos">
+  <h2 #titulo id="titulo-adjuntos" tabindex="-1">Adjuntos</h2>
+  @if (confirmacion()) {
+    <p class="aviso aviso-exito" role="status">{{ confirmacion() }}</p>
+  }
+  @if (problema()) {
+    <p class="aviso aviso-error" role="alert">{{ problema() }}</p>
+  }
+
+  @let resultado = vista();
+  @switch (resultado.tipo) {
+    @case ('cargando') {
+      <p role="status">Cargando adjuntos…</p>
+    }
+    @case ('error') {
+      <p class="aviso aviso-error" role="alert">{{ resultado.detalle }}</p>
+      <button class="boton boton-secundario" type="button" (click)="reintentar()">Reintentar adjuntos</button>
+    }
+    @case ('datos') {
+      @let datos = resultado.adjuntos;
+      @if (datos.archivos.length) {
+        <ul class="archivos" role="list">
+          @for (adjunto of datos.archivos; track adjunto.id) {
+            <li>
+              <div class="archivo">
+                <a [href]="enlace(adjunto)" [attr.download]="adjunto.nombre" [attr.aria-label]="'Descargar ' + adjunto.nombre">
+                  {{ adjunto.nombre }}
+                </a>
+                <span>
+                  @if (adjunto.tamano >= bytesPorMb) {
+                    {{ adjunto.tamano / bytesPorMb | number: '1.0-2' }} MB
+                  } @else if (adjunto.tamano >= 1024) {
+                    {{ adjunto.tamano / 1024 | number: '1.0-1' }} KB
+                  } @else {
+                    {{ adjunto.tamano }} B
+                  }
+                  · {{ adjunto.autor }} ·
+                  <time [attr.datetime]="adjunto.fecha">{{ adjunto.fecha | date: 'd MMM y, h:mm a' }}</time>
+                </span>
+              </div>
+              @if (adjunto.puedeRetirar) {
+                <button #botonRetiro class="boton boton-secundario" type="button" [disabled]="ocupado() || !!retiro()"
+                  [attr.aria-label]="'Retirar ' + adjunto.nombre" (click)="abrirRetiro(adjunto, botonRetiro)">
+                  Retirar
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>Aún no hay adjuntos.</p>
+      }
+
+      @if (retiro(); as archivo) {
+        <form class="formulario-adjunto" aria-labelledby="titulo-retiro-adjunto"
+          (submit)="$event.preventDefault(); retirar(motivo.value)">
+          <h3 #tituloRetiro id="titulo-retiro-adjunto" tabindex="-1">Retirar {{ archivo.nombre }}</h3>
+          <p>El archivo dejará de estar disponible para descarga.</p>
+          <div class="campo-adjunto" [hidden]="!datos.retiroRequiereMotivo">
+            <label for="motivo-retiro-adjunto">Motivo del retiro</label>
+            <textarea id="motivo-retiro-adjunto" #motivo rows="3" maxlength="4000"
+              [required]="datos.retiroRequiereMotivo" [disabled]="ocupado() || !datos.retiroRequiereMotivo"></textarea>
+          </div>
+          <div class="acciones">
+            <button class="boton boton-principal" type="submit" [disabled]="ocupado()">
+              {{ ocupado() ? 'Retirando…' : 'Confirmar retiro' }}
+            </button>
+            <button class="boton boton-secundario" type="button" [disabled]="ocupado()" (click)="cancelarRetiro()">
+              Volver sin retirar
+            </button>
+          </div>
+        </form>
+      } @else if (datos.puedeSubir) {
+        @if (datos.archivos.length >= maximoAdjuntos) {
+          <p>La solicitud alcanzó el límite de 5 adjuntos vigentes.</p>
+        } @else {
+          <form class="formulario-adjunto" (submit)="$event.preventDefault(); subir(archivo)">
+            <label for="archivo-adjunto">Seleccionar archivo</label>
+            <span id="limites-adjuntos">PDF, JPG, JPEG o PNG. Hasta 10 MB por archivo y 5 adjuntos vigentes.</span>
+            <div class="acciones">
+              <input id="archivo-adjunto" #archivo type="file" accept=".pdf,.jpg,.jpeg,.png"
+                aria-describedby="limites-adjuntos" required [disabled]="ocupado()" />
+              <button class="boton boton-principal" type="submit" [disabled]="ocupado()">
+                {{ ocupado() ? 'Subiendo…' : 'Subir adjunto' }}
+              </button>
+            </div>
+          </form>
+        }
+      }
+    }
+  }
+</section>

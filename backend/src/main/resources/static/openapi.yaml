@@ -1,0 +1,1405 @@
+openapi: 3.1.0
+info:
+  title: Lualmara Solutions API
+  version: 0.0.1
+servers:
+  - url: /
+security:
+  - sesion: []
+paths:
+  /api/notificaciones:
+    get:
+      operationId: listarNotificaciones
+      summary: Consultar los avisos de la cuenta autenticada
+      description: Devuelve avisos recientes primero y cuenta todos los avisos sin leer que la cuenta todavía puede consultar. Los recordatorios solo aparecen para la revisión que siga pendiente de confirmación.
+      parameters:
+        - name: pagina
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: tamano
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Página de notificaciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaNotificaciones'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+  /api/notificaciones/{id}/lectura:
+    post:
+      operationId: marcarNotificacionLeida
+      summary: Marcar un aviso propio como leído
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+        - $ref: '#/components/parameters/Csrf'
+      responses:
+        '204':
+          description: Aviso marcado como leído
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          description: Aviso no disponible para la cuenta
+  /api/notificaciones/lectura:
+    post:
+      operationId: marcarTodasNotificacionesLeidas
+      summary: Marcar como leídos todos los avisos visibles de la cuenta
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      responses:
+        '204':
+          description: Avisos visibles marcados como leídos
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+  /api/health:
+    get:
+      security: []
+      operationId: consultarSalud
+      summary: Consultar la disponibilidad del backend
+      responses:
+        '200':
+          description: El backend responde
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, application]
+                properties:
+                  status: { type: string, const: ok }
+                  application: { type: string, const: Lualmara Solutions }
+  /api/sesion/csrf:
+    get:
+      security: []
+      operationId: prepararCsrf
+      summary: Obtener la cookie XSRF-TOKEN
+      responses:
+        '204':
+          description: Envía el valor de XSRF-TOKEN como X-XSRF-TOKEN al escribir.
+  /api/sesion/entrar:
+    post:
+      security: []
+      operationId: iniciarSesion
+      summary: Iniciar sesión con el usuario corto
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                  example: luimartinezra
+                password:
+                  type: string
+                  format: password
+      responses:
+        '204':
+          description: Sesión iniciada con la cookie JSESSIONID. Consulta el perfil antes de la próxima escritura.
+        '401':
+          description: Usuario o contraseña incorrectos
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+  /api/sesion/perfil:
+    get:
+      operationId: consultarMiPerfil
+      summary: Consultar la cuenta autenticada
+      responses:
+        '200':
+          description: Perfil de la cuenta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Perfil'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+  /api/sesion/perfil/disponibilidad:
+    get:
+      operationId: consultarDisponibilidad
+      summary: Consultar mi disponibilidad como responsable
+      responses:
+        '200':
+          $ref: '#/components/responses/DisponibilidadOk'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+    patch:
+      operationId: cambiarDisponibilidad
+      summary: Actualizar mi disponibilidad como responsable
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Disponibilidad'
+      responses:
+        '200':
+          $ref: '#/components/responses/DisponibilidadOk'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+  /api/sesion/salir:
+    post:
+      operationId: cerrarSesion
+      summary: Cerrar la sesión
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      responses:
+        '204':
+          description: Sesión cerrada
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+  /api/usuarios:
+    get:
+      operationId: listarUsuarios
+      summary: Consultar las cuentas y sus roles
+      description: Requiere ADMINISTRADOR.
+      responses:
+        '200':
+          description: Cuentas registradas, ordenadas por nombre
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CuentaResumen'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+  /api/usuarios/{id}/roles/{rol}:
+    put:
+      operationId: actualizarRolDeUsuario
+      summary: Agregar o quitar un rol a una cuenta
+      description: Requiere ADMINISTRADOR. Cada cambio efectivo queda registrado y revoca las sesiones anteriores de la cuenta afectada.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[0-9]+$' }
+        - name: rol
+          in: path
+          required: true
+          schema: { type: string, enum: [COORDINADOR, RESPONSABLE] }
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [asignado]
+              properties:
+                asignado: { type: boolean }
+      responses:
+        '200':
+          description: Cuenta con sus roles vigentes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaResumen'
+        '400':
+          description: Algún dato de la operación es inválido.
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          description: La cuenta no existe.
+  /api/categorias:
+    get:
+      operationId: listarCategorias
+      summary: Consultar el catálogo de categorías
+      responses:
+        '200':
+          description: Categorías en el orden del formulario de solicitudes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Categoria'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+  /api/coordinacion/carga:
+    get:
+      operationId: consultarCargaDeCoordinacion
+      summary: Consultar la carga actual y el cupo vigente por responsable
+      description: Requiere COORDINADOR. Incluye a todas las cuentas con rol RESPONSABLE, también las indisponibles o sin carga. Usa el mismo cupo y los mismos estados activos que la asignación.
+      responses:
+        '200':
+          description: Carga y disponibilidad actuales
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, nombre, disponible, solicitudesActivas, limite]
+                  properties:
+                    id: { type: string }
+                    nombre: { type: string }
+                    disponible: { type: boolean }
+                    solicitudesActivas: { type: integer, format: int64, minimum: 0 }
+                    limite: { type: integer, format: int32, minimum: 1 }
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+  /api/coordinacion/tiempos:
+    get:
+      operationId: consultarTiemposDeCoordinacion
+      summary: Consultar volumen y medianas de solicitudes por período
+      description: Requiere COORDINADOR. Cada mediana incluye una vez las solicitudes cuyo primer evento registrado de ese tipo cae en el período. La duración se mide desde la creación en horas corridas. Cada cifra de volumen usa la fecha de su propio hito.
+      parameters:
+        - name: desde
+          in: query
+          required: true
+          description: Primer día incluido en UTC.
+          schema: { type: string, format: date }
+        - name: hasta
+          in: query
+          required: true
+          description: Último día incluido en UTC.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Volumen, medianas y tamaños de muestra del período
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [primeraAsignacion, primeraResolucion, volumen]
+                properties:
+                  primeraAsignacion:
+                    $ref: '#/components/schemas/MedianaHito'
+                  primeraResolucion:
+                    $ref: '#/components/schemas/MedianaHito'
+                  volumen:
+                    type: object
+                    required: [creadas, resueltasPrimeraVez, cerradas]
+                    properties:
+                      creadas: { type: integer, format: int64, minimum: 0 }
+                      resueltasPrimeraVez: { type: integer, format: int64, minimum: 0 }
+                      cerradas: { type: integer, format: int64, minimum: 0 }
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+  /api/solicitudes:
+    get:
+      operationId: listarSolicitudes
+      summary: Listar solicitudes paginadas
+      description: Los filtros se combinan entre sí. El orden predeterminado es descendente por fecha de creación y después por ID. Una página vacía devuelve 200 con contenido vacío.
+      parameters:
+        - name: ambito
+          in: query
+          description: PROPIAS requiere TRABAJADOR, TODAS y PENDIENTES_ASIGNACION requieren COORDINADOR y ASIGNADAS requiere RESPONSABLE.
+          schema: { type: string, enum: [PROPIAS, TODAS, ASIGNADAS, PENDIENTES_ASIGNACION], default: PROPIAS }
+        - name: pagina
+          in: query
+          description: Índice de página desde cero. El producto de página y tamaño debe caber en un entero de 32 bits.
+          schema: { type: integer, format: int32, minimum: 0, default: 0 }
+        - name: tamano
+          in: query
+          schema: { type: integer, format: int32, minimum: 1, maximum: 100, default: 20 }
+        - name: estado
+          in: query
+          schema:
+            $ref: '#/components/schemas/EstadoSolicitud'
+        - name: categoria
+          in: query
+          description: Código del catálogo o SIN_CATEGORIA para consultar solicitudes anteriores sin categoría.
+          schema: { type: string }
+        - name: q
+          in: query
+          description: 'Solo en TODAS. Un número con o sin # busca el ID exacto. El resto busca texto literal en título o descripción sin distinguir mayúsculas ni tildes.'
+          schema: { type: string, maxLength: 200 }
+        - name: responsable
+          in: query
+          description: Solo en TODAS. ID del responsable actual o SIN_RESPONSABLE.
+          schema: { type: string, pattern: '^(SIN_RESPONSABLE|[0-9]+)$' }
+        - name: creadaDesde
+          in: query
+          description: Solo en TODAS. Primer día de creación incluido en UTC.
+          schema: { type: string, format: date }
+        - name: creadaHasta
+          in: query
+          description: Solo en TODAS. Último día de creación incluido en UTC.
+          schema: { type: string, format: date }
+        - name: hito
+          in: query
+          description: Solo en TODAS. Filtra por la fecha de la primera resolución o del cierre registrados en el historial. Requiere hitoDesde y hitoHasta.
+          schema: { type: string, enum: [PRIMERA_RESOLUCION, CIERRE] }
+        - name: hitoDesde
+          in: query
+          description: Primer día incluido en UTC para el hito seleccionado.
+          schema: { type: string, format: date }
+        - name: hitoHasta
+          in: query
+          description: Último día incluido en UTC para el hito seleccionado.
+          schema: { type: string, format: date }
+        - name: reasignacionPendiente
+          in: query
+          description: Solo en TODAS. Con true se muestran las solicitudes con petición de reasignación vigente.
+          schema: { type: boolean, default: false }
+        - name: prioridad
+          in: query
+          description: Filtra el listado por nivel de prioridad.
+          schema:
+            $ref: '#/components/schemas/PrioridadSolicitud'
+        - name: prioridadPrimero
+          in: query
+          description: Disponible en TODAS y ASIGNADAS. Ordena de Crítica a Baja, con fecha de creación e ID ascendentes dentro de cada nivel.
+          schema: { type: boolean, default: false }
+        - name: antiguasPrimero
+          in: query
+          description: Solo en TODAS. Con true se ordena de forma ascendente por fecha de creación e ID.
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Página de solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaSolicitudes'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+    post:
+      operationId: crearSolicitud
+      summary: Crear una solicitud en estado PENDIENTE
+      description: Requiere TRABAJADOR. El servidor registra la cuenta autenticada como solicitante.
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearSolicitud'
+            example:
+              titulo: Problema de acceso
+              descripcion: El formulario rechaza mis datos.
+              categoria: ACCESO_CUENTAS
+      responses:
+        '201':
+          description: Solicitud creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Solicitud'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+  /api/solicitudes/busqueda:
+    get:
+      operationId: buscarSolicitudesVisibles
+      summary: Buscar solicitudes visibles para la cuenta autenticada
+      description: Una consulta numérica, con o sin el prefijo de numeral, busca un ID exacto. El texto busca coincidencias parciales en título y descripción. Los títulos coincidentes van primero y cada grupo se ordena de más reciente a más antiguo. Los permisos se aplican antes del conteo y la paginación.
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 200 }
+        - name: pagina
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: tamano
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Coincidencias autorizadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaBusquedaSolicitudes'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+  /api/solicitudes/bandeja-coordinacion:
+    get:
+      operationId: consultarBandejaCoordinacion
+      summary: Consultar pendientes y opciones de responsable para coordinación
+      description: Requiere COORDINADOR. Los conteos son globales y el catálogo incluye las cuentas que figuran como responsable actual de alguna solicitud.
+      responses:
+        '200':
+          description: Resumen actual de Todas las solicitudes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pendientes, responsables]
+                properties:
+                  pendientes:
+                    type: object
+                    required: [porAsignar, reasignaciones, porConfirmar]
+                    properties:
+                      porAsignar:
+                        description: Solicitudes PENDIENTE sin responsable.
+                        type: integer
+                        format: int64
+                      reasignaciones:
+                        description: Solicitudes con una petición de reasignación vigente.
+                        type: integer
+                        format: int64
+                      porConfirmar:
+                        description: Solicitudes en estado RESUELTA.
+                        type: integer
+                        format: int64
+                  responsables:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, nombre]
+                      properties:
+                        id: { type: string }
+                        nombre: { type: string }
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+  /api/solicitudes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    get:
+      operationId: consultarSolicitud
+      summary: Consultar una solicitud por ID
+      description: Disponible para coordinación, el solicitante y el responsable asignado.
+      responses:
+        '200':
+          $ref: '#/components/responses/SolicitudOk'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+    patch:
+      operationId: editarSolicitud
+      summary: Editar el título, la descripción o la categoría
+      description: El solicitante puede editar el título y la descripción en PENDIENTE, ASIGNADA, EN_PROCESO y REABIERTA. Puede cambiar la categoría solo en PENDIENTE. Los campos omitidos conservan su valor.
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditarSolicitud'
+            example:
+              titulo: Problema de acceso actualizado
+      responses:
+        '200':
+          $ref: '#/components/responses/SolicitudOk'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+  /api/solicitudes/{id}/responsables:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    get:
+      operationId: listarResponsablesElegibles
+      summary: Consultar responsables elegibles para la categoría revisada
+      description: Requiere COORDINADOR. Incluye cuentas disponibles. Excluye al solicitante y, al reasignar, al responsable actual.
+      parameters:
+        - name: categoria
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/CodigoCategoria'
+        - name: reasignacionId
+          in: query
+          description: Petición pendiente al consultar candidatos para una reasignación.
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        '200':
+          description: Responsables disponibles que tienen cupos, ordenados por carga activa y nombre. La primera cuenta aparece recomendada. Una solicitud asignada, en proceso o reabierta ocupa un cupo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CandidatoResponsable'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+  /api/solicitudes/{id}/asignacion:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    post:
+      operationId: confirmarAsignacion
+      summary: Confirmar la categoría y asignar la solicitud
+      description: Requiere COORDINADOR. La asignación inicial pasa a ASIGNADA y admite un cambio de prioridad con motivo en la misma operación. Con reasignacionId se conserva el estado, la categoría y la prioridad.
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [categoria, responsableId]
+              properties:
+                categoria:
+                  $ref: '#/components/schemas/CodigoCategoria'
+                responsableId: { type: string, pattern: '^[1-9][0-9]*$' }
+                reasignacionId: { type: integer, format: int64, minimum: 1 }
+                cambioPrioridad:
+                  $ref: '#/components/schemas/CambiarPrioridadSolicitud'
+      responses:
+        '200':
+          $ref: '#/components/responses/SolicitudOk'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+  /api/solicitudes/{id}/prioridad:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    patch:
+      operationId: cambiarPrioridadSolicitud
+      summary: Cambiar la prioridad de una solicitud
+      description: Requiere COORDINADOR. Aplica a solicitudes pendientes, asignadas, en proceso y reabiertas. Registra el motivo cuando cambia el nivel.
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambiarPrioridadSolicitud'
+      responses:
+        '200':
+          $ref: '#/components/responses/SolicitudOk'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+  /api/solicitudes/{id}/reduccion-capacidad:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    post:
+      operationId: pedirReduccionCapacidad
+      summary: Solicitar un límite temporal por un caso en proceso
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [limite, motivo]
+              properties:
+                limite: { type: integer, enum: [1, 2] }
+                motivo: { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+      responses:
+        '200':
+          $ref: '#/components/responses/SolicitudOk'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+  /api/solicitudes/{id}/reduccion-capacidad/decision:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    post:
+      operationId: decidirReduccionCapacidad
+      summary: Aprobar o rechazar una reducción solicitada por otra cuenta
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reduccionId, aprobada]
+              properties:
+                reduccionId: { type: integer, format: int64, minimum: 1 }
+                aprobada: { type: boolean }
+      responses:
+        '200':
+          $ref: '#/components/responses/SolicitudOk'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+  /api/solicitudes/{id}/pedir-reasignacion:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    post:
+      operationId: pedirReasignacionSolicitud
+      summary: Pedir que coordinación elija a otro responsable
+      description: Solo el responsable actual puede pedirlo para un caso asignado, en proceso o reabierto con categoría y sin otra petición abierta.
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+      responses:
+        '200':
+          $ref: '#/components/responses/SolicitudOk'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+  /api/solicitudes/{id}/estado:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    patch:
+      operationId: cambiarEstadoSolicitud
+      summary: Cambiar el estado de una solicitud
+      description: El responsable asignado inicia o retoma la atención desde ASIGNADA o REABIERTA y la pasa a EN_PROCESO. Registra una solución con EN_PROCESO → RESUELTA. Repetir el estado actual conserva el historial. Cambiar una solución registrada devuelve 409.
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambiarEstadoSolicitud'
+            example:
+              estado: RESUELTA
+              solucion: Se emitió el certificado solicitado.
+      responses:
+        '200':
+          $ref: '#/components/responses/SolicitudOk'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+  /api/solicitudes/{id}/cancelacion:
+    post:
+      operationId: cancelarSolicitud
+      summary: Cancelar una solicitud o registrarla como duplicada
+      description: Requiere COORDINADOR. Admite solicitudes pendientes, asignadas, en proceso o reabiertas. Una duplicada debe apuntar a la solicitud de la misma persona que concentra el caso. El historial registra la operación y muestra el vínculo según los permisos del lector.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelarSolicitud'
+      responses:
+        '200':
+          description: Solicitud cancelada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Solicitud'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+  /api/solicitudes/{id}/decision:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    post:
+      operationId: decidirResolucionSolicitud
+      summary: Confirmar la solución o reabrir la solicitud
+      description: El solicitante puede cerrar o reabrir la solicitud mientras esté resuelta. Debe enviar la revisión que consultó. Reabrir exige un motivo y conserva al responsable.
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionResolucion'
+      responses:
+        '200':
+          $ref: '#/components/responses/SolicitudOk'
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+  /api/solicitudes/{id}/adjuntos:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    get:
+      operationId: listarAdjuntosSolicitud
+      summary: Consultar los adjuntos vigentes y las acciones permitidas
+      description: Disponible para el solicitante, el responsable actualmente asignado y Coordinación.
+      responses:
+        '200':
+          description: Adjuntos vigentes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdjuntosSolicitud'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+    post:
+      operationId: subirAdjuntoSolicitud
+      summary: Subir un adjunto a una solicitud activa
+      description: Admite un PDF, JPG, JPEG o PNG por envío, de hasta 10 MB. La solicitud admite cinco adjuntos vigentes.
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [archivo]
+              properties:
+                archivo: { type: string, format: binary }
+      responses:
+        '201':
+          description: Adjunto guardado y registrado en el historial
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+        '413':
+          description: El archivo supera el límite de tamaño
+        '415':
+          description: El formato es inválido o el contenido no coincide con la extensión
+  /api/solicitudes/{id}/adjuntos/{adjuntoId}:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+      - $ref: '#/components/parameters/AdjuntoId'
+    get:
+      operationId: descargarAdjuntoSolicitud
+      summary: Descargar un adjunto vigente con los permisos actuales de la solicitud
+      responses:
+        '200':
+          description: Archivo para descargar
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+            Cache-Control:
+              schema: { type: string, example: no-store }
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '404':
+          description: Adjunto o solicitud no disponible para la cuenta
+  /api/solicitudes/{id}/adjuntos/{adjuntoId}/retiro:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+      - $ref: '#/components/parameters/AdjuntoId'
+    post:
+      operationId: retirarAdjuntoSolicitud
+      summary: Retirar un adjunto vigente
+      description: El solicitante puede retirar sus propios adjuntos mientras la solicitud esté pendiente. Coordinación puede retirar cualquier adjunto en cualquier estado y debe indicar el motivo.
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                motivo:
+                  type: string
+                  maxLength: 4000
+                  description: Obligatorio para Coordinación.
+      responses:
+        '204':
+          description: Se eliminó el contenido del adjunto y se registró el retiro en el historial
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          description: Adjunto o solicitud no disponible para la cuenta
+  /api/solicitudes/{id}/historial:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    get:
+      operationId: consultarHistorialSolicitud
+      summary: Consultar la actividad de una solicitud
+      description: El solicitante, el responsable asignado y coordinación pueden consultar los eventos en orden cronológico estable.
+      responses:
+        '200':
+          description: Asignaciones, cambios de estado y comentarios registrados.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventoSolicitud'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+  /api/solicitudes/{id}/comentarios:
+    parameters:
+      - $ref: '#/components/parameters/SolicitudId'
+    post:
+      operationId: comentarSolicitud
+      summary: Publicar un comentario
+      description: El solicitante y el responsable asignado pueden comentar durante EN_PROCESO.
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mensaje]
+              properties:
+                mensaje: { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+      responses:
+        '204':
+          description: Comentario publicado.
+        '400':
+          $ref: '#/components/responses/SolicitudInvalida'
+        '401':
+          $ref: '#/components/responses/SesionRequerida'
+        '403':
+          $ref: '#/components/responses/AccesoDenegado'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/ConflictoSolicitud'
+components:
+  securitySchemes:
+    sesion:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+  parameters:
+    Csrf:
+      in: header
+      name: X-XSRF-TOKEN
+      required: true
+      schema: { type: string }
+    AdjuntoId:
+      name: adjuntoId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    SolicitudId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+  responses:
+    DisponibilidadOk:
+      description: Disponibilidad de la cuenta responsable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CapacidadResponsable'
+    SesionRequerida:
+      description: La sesión falta o ya venció.
+    AccesoDenegado:
+      description: La cuenta carece de permiso para la operación o falta un token CSRF válido.
+    SolicitudOk:
+      description: Solicitud consultada o actualizada
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Solicitud'
+    SolicitudInvalida:
+      description: El cuerpo, el ID o los parámetros son inválidos
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+    SolicitudNoEncontrada:
+      description: El ID no corresponde a una solicitud visible para la cuenta.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+    ConflictoSolicitud:
+      description: El estado actual impide editar o realizar la transición solicitada
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+  schemas:
+    Disponibilidad:
+      type: object
+      required: [disponible]
+      properties:
+        disponible: { type: boolean }
+    CapacidadResponsable:
+      type: object
+      required: [disponible, solicitudesActivas, limite, ocupada]
+      properties:
+        disponible: { type: boolean }
+        solicitudesActivas: { type: integer, format: int64, minimum: 0 }
+        limite: { type: integer, minimum: 1, maximum: 3 }
+        ocupada: { type: boolean }
+    Perfil:
+      type: object
+      required: [usuario, correo, nombre, roles]
+      properties:
+        usuario: { type: string }
+        correo: { type: string, format: email }
+        nombre: { type: string }
+        roles:
+          type: array
+          items: { type: string, enum: [TRABAJADOR, COORDINADOR, RESPONSABLE, ADMINISTRADOR] }
+    CuentaResumen:
+      allOf:
+        - $ref: '#/components/schemas/Perfil'
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, pattern: '^[0-9]+$' }
+    PrioridadSolicitud:
+      type: string
+      enum: [BAJA, NORMAL, ALTA, CRITICA]
+    CambiarPrioridadSolicitud:
+      type: object
+      required: [prioridad, motivo]
+      properties:
+        prioridad:
+          $ref: '#/components/schemas/PrioridadSolicitud'
+        motivo: { type: string, minLength: 1, maxLength: 4000, pattern: '\S' }
+    EstadoSolicitud:
+      type: string
+      enum: [PENDIENTE, ASIGNADA, EN_PROCESO, RESUELTA, CERRADA, REABIERTA, CANCELADA]
+    Titulo:
+      type: string
+      minLength: 1
+      maxLength: 150
+      description: Debe contener texto distinto de espacios en blanco.
+    Descripcion:
+      type: string
+      minLength: 1
+      maxLength: 4000
+      description: Debe contener texto distinto de espacios en blanco.
+    CodigoCategoria:
+      type: string
+      minLength: 1
+      maxLength: 40
+      description: Código obtenido del catálogo de categorías.
+    Categoria:
+      type: object
+      required: [codigo, nombre]
+      properties:
+        codigo:
+          $ref: '#/components/schemas/CodigoCategoria'
+        nombre: { type: string }
+    CrearSolicitud:
+      type: object
+      required: [titulo, descripcion, categoria]
+      properties:
+        titulo:
+          $ref: '#/components/schemas/Titulo'
+        descripcion:
+          $ref: '#/components/schemas/Descripcion'
+        categoria:
+          $ref: '#/components/schemas/CodigoCategoria'
+    EditarSolicitud:
+      type: object
+      anyOf:
+        - required: [titulo]
+        - required: [descripcion]
+        - required: [categoria]
+      properties:
+        titulo:
+          $ref: '#/components/schemas/Titulo'
+        descripcion:
+          $ref: '#/components/schemas/Descripcion'
+        categoria:
+          $ref: '#/components/schemas/CodigoCategoria'
+    CambiarEstadoSolicitud:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          type: string
+          enum: [PENDIENTE, ASIGNADA, EN_PROCESO, RESUELTA, CERRADA, REABIERTA]
+        solucion:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: '\S'
+          description: Obligatoria al pasar a RESUELTA.
+    MotivoCancelacion:
+      type: string
+      enum: [DUPLICADA, RETIRO_SOLICITADO, REGISTRO_ERRONEO, FUERA_DE_ALCANCE]
+    CancelarSolicitud:
+      type: object
+      required: [motivo, justificacion]
+      properties:
+        motivo:
+          $ref: '#/components/schemas/MotivoCancelacion'
+        justificacion:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: '\S'
+        solicitudOriginalId:
+          description: ID de la solicitud original. Se exige para DUPLICADA.
+          oneOf:
+            - { type: integer, format: int64, minimum: 1 }
+            - { type: string, pattern: '^[1-9][0-9]{0,18}$' }
+            - { type: 'null' }
+      if:
+        properties:
+          motivo: { const: DUPLICADA }
+      then:
+        required: [solicitudOriginalId]
+        properties:
+          solicitudOriginalId: { not: { type: 'null' } }
+      else:
+        properties:
+          solicitudOriginalId: { type: 'null' }
+    DecisionResolucion:
+      type: object
+      required: [estado, revisionResolucion]
+      properties:
+        estado: { type: string, enum: [CERRADA, REABIERTA] }
+        revisionResolucion: { type: integer, minimum: 0 }
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: '\S'
+          description: Obligatorio al reabrir la solicitud.
+      if:
+        properties:
+          estado: { const: REABIERTA }
+      then:
+        required: [motivo]
+      else:
+        not:
+          required: [motivo]
+    AdjuntosSolicitud:
+      type: object
+      required: [puedeSubir, retiroRequiereMotivo, archivos]
+      properties:
+        puedeSubir: { type: boolean }
+        retiroRequiereMotivo: { type: boolean }
+        archivos:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [id, nombre, tamano, autor, fecha, puedeRetirar]
+            properties:
+              id: { type: integer, format: int64 }
+              nombre: { type: string, maxLength: 200 }
+              tamano: { type: integer, minimum: 1, maximum: 10485760, description: Tamaño en bytes. }
+              autor: { type: string }
+              fecha: { type: string, format: date-time }
+              puedeRetirar: { type: boolean }
+    EventoSolicitud:
+      type: object
+      required: [clave, tipo, autor, fecha, mensaje, estadoAnterior, estadoNuevo, responsable, categoriaAnterior, categoriaAsignada, responsableAnterior, motivoCancelacion, solicitudOriginalId, prioridadAnterior, prioridadNueva, adjuntoNombre]
+      properties:
+        clave: { type: string }
+        tipo: { type: string, enum: [ASIGNACION, ESTADO, COMENTARIO, PETICION_REASIGNACION, REASIGNACION, REASIGNACION_CANCELADA, PETICION_CAPACIDAD, CAPACIDAD_APROBADA, CAPACIDAD_RECHAZADA, CAPACIDAD_FINALIZADA, CANCELACION, CAMBIO_PRIORIDAD, ADJUNTO_SUBIDO, ADJUNTO_RETIRADO] }
+        autor: { type: string }
+        fecha: { type: string, format: date-time }
+        mensaje:
+          type: [string, 'null']
+          description: Texto del comentario, solución registrada, motivo de reapertura, reasignación o cambio de prioridad, justificación de cancelación o motivo de retiro de un adjunto.
+        estadoAnterior:
+          oneOf:
+            - $ref: '#/components/schemas/EstadoSolicitud'
+            - type: 'null'
+        estadoNuevo:
+          oneOf:
+            - $ref: '#/components/schemas/EstadoSolicitud'
+            - type: 'null'
+        responsable: { type: [string, 'null'] }
+        categoriaAnterior: { type: [string, 'null'] }
+        categoriaAsignada: { type: [string, 'null'] }
+        responsableAnterior: { type: [string, 'null'] }
+        motivoCancelacion:
+          oneOf:
+            - $ref: '#/components/schemas/MotivoCancelacion'
+            - type: 'null'
+        solicitudOriginalId:
+          type: [string, 'null']
+          description: ID de la solicitud original cuando el lector tiene permiso para consultarla.
+        prioridadAnterior:
+          oneOf:
+            - $ref: '#/components/schemas/PrioridadSolicitud'
+            - type: 'null'
+        prioridadNueva:
+          oneOf:
+            - $ref: '#/components/schemas/PrioridadSolicitud'
+            - type: 'null'
+        adjuntoNombre: { type: [string, 'null'] }
+    Responsable:
+      type: object
+      required: [id, nombre]
+      properties:
+        id: { type: string, pattern: '^[1-9][0-9]*$' }
+        nombre: { type: string }
+    CandidatoResponsable:
+      allOf:
+        - $ref: '#/components/schemas/Responsable'
+        - type: object
+          required: [usuario, solicitudesActivas, limite, recomendado]
+          properties:
+            usuario: { type: string }
+            solicitudesActivas: { type: integer, format: int64, minimum: 0 }
+            limite: { type: integer, minimum: 1, maximum: 3 }
+            recomendado: { type: boolean }
+    ReduccionCapacidad:
+      type: object
+      required: [id, limite, motivo, aprobada]
+      properties:
+        id: { type: integer, format: int64 }
+        limite: { type: integer, enum: [1, 2] }
+        motivo: { type: string }
+        aprobada: { type: boolean }
+    Solicitud:
+      type: object
+      required: [id, titulo, descripcion, categoria, responsable, estado, prioridad, fechaCreacion, puedeEditar, puedeCambiarEstado, puedeComentar, esSolicitante, revisionResolucion, reasignacionPendienteId, puedePedirReasignacion, reduccionCapacidad]
+      properties:
+        id: { type: integer, format: int64 }
+        titulo:
+          $ref: '#/components/schemas/Titulo'
+        descripcion:
+          $ref: '#/components/schemas/Descripcion'
+        categoria:
+          oneOf:
+            - $ref: '#/components/schemas/Categoria'
+            - type: 'null'
+        estado:
+          $ref: '#/components/schemas/EstadoSolicitud'
+        prioridad:
+          $ref: '#/components/schemas/PrioridadSolicitud'
+          default: NORMAL
+        responsable:
+          oneOf:
+            - $ref: '#/components/schemas/Responsable'
+            - type: 'null'
+        puedeEditar: { type: boolean }
+        puedeCambiarEstado: { type: boolean }
+        puedeComentar: { type: boolean }
+        esSolicitante: { type: boolean }
+        revisionResolucion: { type: integer, minimum: 0 }
+        reasignacionPendienteId: { type: [integer, 'null'], format: int64, minimum: 1 }
+        puedePedirReasignacion: { type: boolean }
+        reduccionCapacidad:
+          oneOf:
+            - $ref: '#/components/schemas/ReduccionCapacidad'
+            - type: 'null'
+        fechaCreacion: { type: string, format: date-time }
+    MedianaHito:
+      type: object
+      required: [casos, horas]
+      properties:
+        casos: { type: integer, format: int64, minimum: 0 }
+        horas:
+          type: [number, 'null']
+          format: double
+          minimum: 0
+          description: Mediana de las horas corridas. Devuelve null cuando el período no contiene casos para el hito.
+    PaginaNotificaciones:
+      type: object
+      required: [contenido, noLeidas, totalElementos, pagina, tamano]
+      properties:
+        contenido:
+          type: array
+          items:
+            type: object
+            required: [id, solicitudId, tipo, fecha, leida, cantidad]
+            properties:
+              id: { type: integer, format: int64 }
+              solicitudId: { type: integer, format: int64 }
+              tipo:
+                type: string
+                enum:
+                  - SOLICITUD_CREADA
+                  - ASIGNADA
+                  - REASIGNADA
+                  - REASIGNACION_SOLICITADA
+                  - REDUCCION_SOLICITADA
+                  - REDUCCION_APROBADA
+                  - REDUCCION_RECHAZADA
+                  - COMENTARIO_NUEVO
+                  - ADJUNTO_NUEVO
+                  - ACTIVIDAD_NUEVA
+                  - PRIORIDAD_ALTA
+                  - PRIORIDAD_CRITICA
+                  - SOLUCION_REGISTRADA
+                  - RECORDATORIO_SOLUCION_3
+                  - RECORDATORIO_SOLUCION_7
+                  - REABIERTA
+                  - CERRADA
+                  - CANCELADA
+              fecha: { type: string, format: date-time }
+              leida: { type: boolean }
+              cantidad: { type: integer, minimum: 1, description: Número de eventos representados por el aviso. }
+        noLeidas: { type: integer, format: int64, minimum: 0 }
+        totalElementos: { type: integer, format: int64, minimum: 0 }
+        pagina: { type: integer, minimum: 0 }
+        tamano: { type: integer, minimum: 1, maximum: 100 }
+    PaginaBusquedaSolicitudes:
+      type: object
+      required: [contenido, pagina, tamano, totalElementos, totalPaginas]
+      properties:
+        contenido:
+          type: array
+          items:
+            type: object
+            required: [id, titulo, categoria, estado, prioridad]
+            properties:
+              id: { type: integer, format: int64 }
+              titulo: { type: string }
+              categoria: { type: [string, 'null'], description: Nombre de la categoría. }
+              estado:
+                $ref: '#/components/schemas/EstadoSolicitud'
+              prioridad:
+                $ref: '#/components/schemas/PrioridadSolicitud'
+        pagina: { type: integer, minimum: 0 }
+        tamano: { type: integer, minimum: 1, maximum: 100 }
+        totalElementos: { type: integer, format: int64, minimum: 0 }
+        totalPaginas: { type: integer, minimum: 0 }
+    PaginaSolicitudes:
+      type: object
+      required: [contenido, pagina, tamano, totalElementos, totalPaginas]
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/Solicitud'
+        pagina: { type: integer, format: int32, minimum: 0 }
+        tamano: { type: integer, format: int32, minimum: 1, maximum: 100 }
+        totalElementos: { type: integer, format: int64, minimum: 0 }
+        totalPaginas: { type: integer, format: int32, minimum: 0 }
+    Problema:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer, format: int32 }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        errores:
+          type: array
+          items:
+            type: object
+            required: [campo, mensaje]
+            properties:
+              campo: { type: string }
+              mensaje: { type: string }

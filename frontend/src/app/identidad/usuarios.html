@@ -1,0 +1,55 @@
+<section aria-labelledby="titulo-usuarios">
+  <header class="cabecera-usuarios">
+    <h1 id="titulo-usuarios">Usuarios</h1>
+  </header>
+
+  @if (confirmacion()) {
+    <p class="aviso aviso-exito aviso-usuarios" role="status">{{ confirmacion() }}</p>
+  }
+  @if (errorCambio()) {
+    <p class="aviso aviso-error aviso-usuarios" role="alert">{{ errorCambio() }}</p>
+  }
+
+  @if (cargando()) {
+    <p class="panel estado-vista" role="status">Cargando usuarios…</p>
+  } @else if (errorListado()) {
+    <div class="panel estado-vista">
+      <p role="alert">{{ errorListado() }}</p>
+      <button class="boton boton-secundario" type="button" (click)="cargar()">Reintentar</button>
+    </div>
+  } @else if (cuentas().length === 0) {
+    <p class="panel estado-vista">Aún no hay cuentas registradas.</p>
+  } @else {
+    <ul class="panel lista-usuarios" aria-label="Cuentas registradas">
+      @for (cuenta of cuentas(); track cuenta.id) {
+        <li class="usuario" [attr.aria-busy]="guardando() === cuenta.id">
+          <div class="datos-usuario">
+            <h2>{{ cuenta.nombre }}</h2>
+            <p>{{ cuenta.correo }}</p>
+          </div>
+
+          <ul class="roles-usuario" [attr.aria-label]="'Roles de ' + cuenta.usuario">
+            @for (rol of cuenta.roles; track rol) {
+              <li [class.rol-administrador]="rol === 'ADMINISTRADOR'">{{ nombres[rol] }}</li>
+            }
+          </ul>
+
+          <div class="acciones-usuario">
+            @for (rol of rolesEditables; track rol) {
+              @let accion = cuenta.roles.includes(rol) ? 'Quitar' : 'Agregar';
+              <button
+                class="boton boton-secundario"
+                type="button"
+                [disabled]="guardando() !== null"
+                [attr.aria-label]="accion + ' ' + nombres[rol] + ' a ' + cuenta.usuario"
+                (click)="cambiar(cuenta, rol)"
+              >
+                {{ accion }} {{ nombres[rol] }}
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -1,0 +1,32 @@
+@let resultado = vista();
+@let pendientes = resultado.tipo === 'datos' ? resultado.pagina.noLeidas : null;
+
+<details #panel (toggle)="panel.open && actualizar()" (keydown.escape)="panel.open = false; campana.focus()">
+  <summary #campana class="campana"
+    [attr.aria-label]="pendientes === null ? 'Notificaciones' : 'Notificaciones, ' + pendientes + ' sin leer'">
+    <span class="icono-campana" aria-hidden="true"></span>
+    @if (pendientes) {
+      <span class="contador" aria-hidden="true">{{ pendientes > 99 ? '99+' : pendientes }}</span>
+    }
+  </summary>
+  <section class="desplegable" aria-labelledby="titulo-avisos-recientes">
+    <h2 id="titulo-avisos-recientes">Notificaciones recientes</h2>
+    @switch (resultado.tipo) {
+      @case ('cargando') {
+        <p class="mensaje" role="status">Cargando notificaciones…</p>
+      }
+      @case ('error') {
+        <p class="mensaje" role="alert">No se pudieron consultar las notificaciones.</p>
+        <button class="boton boton-secundario reintentar" type="button" (click)="actualizar()">Reintentar</button>
+      }
+      @case ('datos') {
+        @if (resultado.pagina.contenido.length) {
+          <app-lista-avisos [avisos]="resultado.pagina.contenido" (abrio)="panel.open = false" />
+        } @else {
+          <p class="mensaje">No tienes notificaciones.</p>
+        }
+      }
+    }
+    <a class="ver-todas" routerLink="/notificaciones" (click)="panel.open = false">Ver todas</a>
+  </section>
+</details>

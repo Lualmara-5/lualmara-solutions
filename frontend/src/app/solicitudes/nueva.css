@@ -1,0 +1,24 @@
+.alta {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: clamp(1.1rem, 4vw, 2rem);
+}
+header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  border-bottom: 1px solid var(--borde);
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.35rem;
+}
+.estado-icono {
+  flex: 0 0 auto;
+}
+h1 {
+  font-size: clamp(1.65rem, 4vw, 2.05rem);
+}
+p {
+  margin-top: 0.35rem;
+  color: var(--secundario);
+  font-size: 0.92rem;
+}

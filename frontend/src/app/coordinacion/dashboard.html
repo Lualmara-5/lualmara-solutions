@@ -1,0 +1,119 @@
+<header class="portada">
+  <h1>Dashboard de coordinación</h1>
+  <a class="boton boton-secundario" routerLink="/solicitudes/todas">Todas las solicitudes</a>
+</header>
+
+<div class="indicadores">
+  <section class="panel bloque" aria-labelledby="titulo-periodo">
+    <h2 id="titulo-periodo">Indicadores por período</h2>
+    <p>El rango incluye ambos días en UTC.</p>
+
+    <form class="periodo" [formGroup]="periodo" (ngSubmit)="aplicarPeriodo()">
+      <label>
+        Desde
+        <input type="date" formControlName="desde" min="0001-01-01" max="9999-12-31" required />
+      </label>
+      <label>
+        Hasta
+        <input type="date" formControlName="hasta" min="0001-01-01" max="9999-12-31" required />
+      </label>
+      <button type="submit" class="boton boton-principal">Aplicar período</button>
+    </form>
+    @if (periodo.touched && (periodo.invalid || periodo.controls.desde.value > periodo.controls.hasta.value)) {
+      <p class="aviso aviso-error" role="alert">Elige ambas fechas y comprueba que la fecha final sea igual o posterior a la inicial.</p>
+    }
+
+    @let medicion = tiempos();
+    @switch (medicion.tipo) {
+      @case ('cargando') {
+        <p role="status">Calculando indicadores…</p>
+      }
+      @case ('error') {
+        <p class="aviso aviso-error" role="alert">{{ medicion.detalle }}</p>
+        <button class="boton boton-secundario" type="button" (click)="reintentarTiempos()">Reintentar indicadores</button>
+      }
+      @case ('datos') {
+        <p role="status">
+          {{ medicion.datos.periodo.desde + 'T00:00:00Z' | date: 'd MMM y' : '+0000' }}
+          al {{ medicion.datos.periodo.hasta + 'T00:00:00Z' | date: 'd MMM y' : '+0000' }}
+        </p>
+        <section class="desglose" aria-labelledby="titulo-volumen">
+          <h3 id="titulo-volumen">Volumen de solicitudes</h3>
+          <div class="volumen">
+            @for (indicador of medicion.datos.volumen; track indicador.nombre) {
+              <a routerLink="/solicitudes/todas" [queryParams]="indicador.parametros">
+                <span>{{ indicador.nombre }}</span>
+                <strong class="mediana">{{ indicador.total | number }}</strong>
+              </a>
+            }
+          </div>
+        </section>
+        <section class="desglose" aria-labelledby="titulo-tiempos">
+          <h3 id="titulo-tiempos">Tiempos</h3>
+          <p>Medianas en horas corridas desde la creación hasta el primer hito registrado.</p>
+          <dl class="medianas">
+            @for (indicador of medicion.datos.indicadores; track indicador.nombre) {
+              <div>
+                <dt>{{ indicador.nombre }}</dt>
+                <dd class="mediana">
+                  @if (indicador.mediana.horas === null) {
+                    Sin datos
+                  } @else {
+                    {{ indicador.mediana.horas | number: '1.0-2' }} h
+                  }
+                </dd>
+                <dd class="muestra">
+                  {{ indicador.mediana.casos | number }}
+                  {{ indicador.mediana.casos === 1 ? 'solicitud en la mediana' : 'solicitudes en la mediana' }}
+                </dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+    }
+  </section>
+
+  <section class="panel bloque" aria-labelledby="titulo-carga">
+    <div class="cabecera-carga">
+      <h2 id="titulo-carga">Carga actual</h2>
+      <button type="button" class="boton boton-secundario" (click)="actualizarCarga()"
+        [disabled]="carga().tipo === 'cargando'">Actualizar carga</button>
+    </div>
+    <p>Solicitudes activas frente al cupo vigente de cada responsable.</p>
+    @let vista = carga();
+    @switch (vista.tipo) {
+      @case ('cargando') {
+        <p role="status">Cargando responsables…</p>
+      }
+      @case ('error') {
+        <p class="aviso aviso-error" role="alert">{{ vista.detalle }}</p>
+      }
+      @case ('datos') {
+        @if (vista.datos.length) {
+          <ul class="responsables" aria-label="Carga por responsable">
+            @for (persona of vista.datos; track persona.id) {
+              <li>
+                <div class="fila-carga">
+                  <strong>{{ persona.nombre }}</strong>
+                  <span>{{ persona.solicitudesActivas | number }} de {{ persona.limite | number }}</span>
+                </div>
+                <div class="barra-carga" aria-hidden="true">
+                  <span [style.width.%]="ocupacion(persona)" [class.llena]="persona.solicitudesActivas >= persona.limite"></span>
+                </div>
+                <div class="etiquetas">
+                  <span>{{ persona.disponible ? 'Disponible' : 'Indisponible' }}</span>
+                  @if (persona.solicitudesActivas >= persona.limite) {
+                    <span>{{ persona.solicitudesActivas > persona.limite ? 'Sobre el cupo' : 'Cupo completo' }}</span>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p role="status">Aún no hay cuentas con rol Responsable.</p>
+        }
+      }
+    }
+  </section>
+</div>

@@ -2,15 +2,16 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.4.
 
-## Development server
+## Desarrollo local
 
-To start a local development server, run:
+Inicia la versión actual del backend en el puerto `8080` con PostgreSQL y `SESSION_COOKIE_SECURE=false` para HTTP local. Sigue las instrucciones de [altas y roles](../docs/desarrollo-local.md#altas-y-administración-de-roles) para preparar una cuenta. Si la base de desarrollo se creó antes de Flyway, sigue el paso de adopción del [guía de desarrollo local](../docs/desarrollo-local.md#configuración-de-la-base-de-datos).
 
-```bash
-ng serve
+```powershell
+npm ci
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+La interfaz está en [localhost:4200/entrar](http://localhost:4200/entrar). El servidor de Angular reenvía `/api/**` a Spring Boot según `src/proxy.conf.json`.
 
 ## Code scaffolding
 

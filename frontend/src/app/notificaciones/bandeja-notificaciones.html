@@ -1,0 +1,43 @@
+<section class="panel bandeja-avisos" aria-labelledby="titulo-notificaciones">
+  <header>
+    <h1 #titulo id="titulo-notificaciones" tabindex="-1">Notificaciones</h1>
+    @let resultado = vista();
+    @if (resultado.tipo === 'datos' && resultado.pagina.noLeidas) {
+      <button type="button" class="boton boton-secundario" [disabled]="guardando()" (click)="titulo.focus(); marcarTodas()">
+        Marcar todas como leídas
+      </button>
+    }
+  </header>
+  @if (problema()) {
+    <p class="aviso aviso-error" role="alert">{{ problema() }}</p>
+  }
+  @switch (resultado.tipo) {
+    @case ('cargando') {
+      <p role="status">Cargando notificaciones…</p>
+    }
+    @case ('error') {
+      <p class="aviso aviso-error" role="alert">No se pudieron consultar las notificaciones.</p>
+      <button type="button" class="boton boton-secundario" (click)="actualizar()">Reintentar</button>
+    }
+    @case ('datos') {
+      @let pagina = resultado.pagina;
+      @if (pagina.contenido.length) {
+        <app-lista-avisos [avisos]="pagina.contenido" />
+      } @else if (pagina.pagina) {
+        <p>No hay notificaciones en esta página.</p>
+      } @else {
+        <p>No tienes notificaciones.</p>
+      }
+      @if (pagina.pagina || pagina.totalElementos > pagina.tamano) {
+        <div class="paginacion" aria-label="Paginación">
+          <button class="boton boton-secundario" type="button" [disabled]="pagina.pagina === 0"
+            (click)="irPagina(pagina.pagina - 1)">Anterior</button>
+          <span>Página {{ pagina.pagina + 1 }}</span>
+          <button class="boton boton-secundario" type="button"
+            [disabled]="(pagina.pagina + 1) * pagina.tamano >= pagina.totalElementos"
+            (click)="irPagina(pagina.pagina + 1)">Siguiente</button>
+        </div>
+      }
+    }
+  }
+</section>

@@ -1,0 +1,57 @@
+<a class="salto" href="#contenido-principal" (click)="$event.preventDefault(); principal.focus()">
+  Ir al contenido
+</a>
+<header class="barra">
+  <div class="barra-interior">
+    <a class="marca" routerLink="/" aria-label="Lualmara Solutions, inicio">
+      <span class="marca-icono" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>Lualmara <strong>Solutions</strong></span>
+    </a>
+    @if (perfil()) {
+      <app-buscador-solicitudes />
+      <div class="cuenta">
+        <a routerLink="/perfil" routerLinkActive="activo" ariaCurrentWhenActive="page">Mi perfil</a>
+        <app-campana />
+        <button type="button" (click)="salir()" [disabled]="saliendo()">
+          {{ saliendo() ? 'Saliendo…' : 'Cerrar sesión' }}
+        </button>
+      </div>
+    }
+  </div>
+</header>
+<div class="estructura" [class.con-sesion]="perfil()">
+  @if (perfil(); as cuenta) {
+    <nav aria-label="Navegación principal">
+      @if (cuenta.roles.includes('TRABAJADOR')) {
+        <a routerLink="/solicitudes" routerLinkActive="activo"
+          [routerLinkActiveOptions]="coincidencia" ariaCurrentWhenActive="page">
+          <span class="icono icono-lista" aria-hidden="true"></span> Mis solicitudes
+        </a>
+        <a routerLink="/solicitudes/nueva" routerLinkActive="activo" ariaCurrentWhenActive="page">
+          <span class="icono icono-mas" aria-hidden="true"></span> Nueva solicitud
+        </a>
+      }
+      @if (cuenta.roles.includes('COORDINADOR')) {
+        <a routerLink="/dashboard" routerLinkActive="activo"
+          [routerLinkActiveOptions]="coincidencia" ariaCurrentWhenActive="page">Dashboard</a>
+        <a routerLink="/solicitudes/todas" routerLinkActive="activo" ariaCurrentWhenActive="page">
+          <span class="icono icono-lista" aria-hidden="true"></span> Todas las solicitudes
+        </a>
+      }
+      @if (cuenta.roles.includes('RESPONSABLE')) {
+        <a routerLink="/solicitudes/asignadas" routerLinkActive="activo" ariaCurrentWhenActive="page">
+          <span class="icono icono-lista" aria-hidden="true"></span> Solicitudes asignadas
+        </a>
+      }
+      @if (cuenta.roles.includes('ADMINISTRADOR')) {
+        <a routerLink="/usuarios" routerLinkActive="activo" ariaCurrentWhenActive="page">Usuarios</a>
+      }
+    </nav>
+  }
+  <main #principal id="contenido-principal" class="ancho contenido" tabindex="-1">
+    @if (perfil() && falloSalida()) {
+      <p class="aviso aviso-error" role="alert">No pudimos cerrar la sesión. Inténtalo de nuevo.</p>
+    }
+    <router-outlet />
+  </main>
+</div>

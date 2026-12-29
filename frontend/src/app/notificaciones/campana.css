@@ -1,0 +1,126 @@
+:host {
+  display: block;
+  position: relative;
+}
+
+.campana {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 2.55rem;
+  min-height: 2.55rem;
+  list-style: none;
+  color: white;
+  background: #203a55;
+  border: 1px solid #71879b;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.campana::-webkit-details-marker {
+  display: none;
+}
+
+.campana:hover,
+details[open] .campana {
+  background: #294660;
+}
+
+.icono-campana {
+  position: relative;
+  width: 0.92rem;
+  height: 0.89rem;
+  border: 2px solid currentColor;
+  border-radius: 0.55rem 0.55rem 0.18rem 0.18rem;
+}
+
+.icono-campana::before,
+.icono-campana::after {
+  content: '';
+  position: absolute;
+  background: currentColor;
+}
+
+.icono-campana::before {
+  bottom: -2px;
+  inset-inline: -0.26rem;
+  height: 2px;
+  border-radius: 1rem;
+}
+
+.icono-campana::after {
+  bottom: -0.37rem;
+  left: calc(50% - 0.16rem);
+  width: 0.32rem;
+  height: 0.18rem;
+  border-radius: 0 0 0.15rem 0.15rem;
+}
+
+.contador {
+  position: absolute;
+  top: -0.28rem;
+  right: -0.35rem;
+  min-width: 1.16rem;
+  padding: 0.08rem 0.24rem;
+  border-radius: 1rem;
+  background: #ab392e;
+  color: white;
+  text-align: center;
+  font-weight: 750;
+  font-size: 0.72rem;
+}
+
+.desplegable {
+  --foco: var(--petroleo);
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 0.55rem);
+  right: 0;
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: min(29rem, calc(100dvh - 8rem));
+  overflow: auto;
+  border: 1px solid var(--borde);
+  border-radius: 0.7rem;
+  background: white;
+  color: var(--texto);
+  box-shadow: 0 0.7rem 1.8rem #0e1f3650;
+}
+
+h2,
+.mensaje,
+.ver-todas {
+  padding: 0.75rem;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+.mensaje {
+  color: var(--secundario);
+}
+
+.reintentar {
+  margin: 0 0.75rem 0.5rem;
+}
+
+.ver-todas {
+  display: block;
+  color: var(--petroleo);
+  font-weight: 750;
+}
+
+.ver-todas:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 660px) {
+  :host {
+    position: static;
+  }
+
+  .desplegable {
+    top: 100%;
+    right: 1rem;
+  }
+}

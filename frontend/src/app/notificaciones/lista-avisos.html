@@ -1,0 +1,27 @@
+@if (problema()) {
+  <p class="aviso aviso-error" role="alert">{{ problema() }}</p>
+}
+<ul class="avisos" role="list">
+  @for (aviso of avisos(); track aviso.id) {
+    <li [class.sin-leer]="!aviso.leida">
+      <a #enlace [routerLink]="['/solicitudes', aviso.solicitudId]" [queryParams]="{ origen: 'notificaciones' }"
+        [fragment]="avisosDeConfirmacion.has(aviso.tipo) ? 'responder-solucion' : undefined"
+        (click)="abrir(aviso)">
+        <strong>{{ textos[aviso.tipo] }}@if (aviso.cantidad > 1) { · {{ aviso.cantidad }} novedades }</strong>
+        <span>Solicitud #{{ aviso.solicitudId }} ·
+          <time [attr.datetime]="aviso.fecha">{{ aviso.fecha | date: 'd MMM y, h:mm a' }}</time>
+        </span>
+        @if (!aviso.leida) {
+          <span class="marca-lectura">Sin leer</span>
+        }
+      </a>
+      @if (!aviso.leida) {
+        <button type="button" class="boton boton-secundario" [disabled]="guardando().has(aviso.id)"
+          [attr.aria-label]="'Marcar como leída: ' + textos[aviso.tipo] + ', solicitud #' + aviso.solicitudId"
+          (click)="enlace.focus(); marcar(aviso)">
+          Marcar como leída
+        </button>
+      }
+    </li>
+  }
+</ul>

@@ -1,0 +1,15 @@
+.pagina-busqueda {
+  display: grid;
+  gap: 0.9rem;
+  max-width: 54rem;
+  padding: clamp(1rem, 4vw, 1.6rem);
+  overflow-wrap: anywhere;
+}
+
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
