@@ -1,36 +1,54 @@
 # Lualmara Solutions
 
-Aplicación web para gestionar solicitudes internas de empleados, desde el registro y la asignación hasta la confirmación de la solución.
+**Aplicación web full stack para gestionar solicitudes internas de principio a fin.**
 
-## Por qué existe
+Las personas pueden reportar un problema, adjuntar evidencia y saber quién lo está atendiendo. Coordinación asigna los casos según la especialidad y la carga del equipo. Cuando el responsable registra una solución, quien hizo la solicitud puede confirmarla o reabrir el caso.
 
-Cuando una solicitud se atiende entre varias personas, es fácil perder de vista quién la tiene a cargo, qué falta por hacer o si la solución realmente le sirvió al solicitante. Lualmara Solutions nació para darle a cada caso un responsable, un estado visible y un historial que permita reconstruir cómo se tomó cada decisión.
+[Probar la demo](#probar-la-demo) · [Guía de desarrollo local](docs/desarrollo-local.md) · [Contrato de la API](backend/src/main/resources/static/openapi.yaml)
 
-El contexto funcional de **Talento B** orientó el proyecto hacia un problema de operación interna. La idea fue llevar un flujo de trabajo completo a una aplicación y resolver sus reglas de negocio en el código. Por ejemplo, Coordinación considera la especialidad y los cupos disponibles al asignar un caso, y el solicitante puede confirmar la solución o reabrirlo si el problema continúa.
+## Cómo funciona
 
-## Qué hace
+```mermaid
+flowchart LR
+    Pendiente --> Asignada --> EnProceso["En proceso"] --> Resuelta
+    Resuelta -->|Confirma la solución| Cerrada
+    Resuelta -->|El problema continúa| Reabierta
+    Reabierta --> EnProceso
+```
 
-- **Solicitante.** Registra y consulta sus casos, adjunta evidencias y confirma o reabre la solicitud cuando recibe una solución.
-- **Responsable.** Atiende los casos que tiene asignados, registra soluciones y puede solicitar una reasignación o una reducción temporal de cupos.
-- **Coordinación.** Clasifica, prioriza, asigna y reasigna solicitudes. También consulta indicadores de carga y tiempos de atención.
-- **Administración.** Gestiona los roles habilitados para cada cuenta. La visibilidad de las solicitudes depende del rol y de la relación con el caso.
-
-El historial registra acciones como cambios de prioridad, asignaciones y retiros de archivos. El buscador, las notificaciones y los recordatorios de confirmación muestran las solicitudes que cada cuenta tiene permiso para consultar.
-
-## Tecnología y decisiones de diseño
-
-| Parte | Tecnología y propósito |
+| Rol | Qué puede hacer |
 | --- | --- |
-| Interfaz | Angular 22 y TypeScript. Formularios, bandejas por rol y navegación adaptable a móvil. |
-| API | Java 25 y Spring Boot. Spring MVC expone la API REST y Spring Security aplica los permisos del servidor. |
-| Datos | PostgreSQL con Spring Data JPA y JDBC. Flyway versiona los cambios del esquema. |
-| Construcción y pruebas | Gradle Wrapper con Kotlin DSL y JUnit para el backend. npm, Angular CLI y Vitest para el frontend. |
-| Contrato | OpenAPI describe los recursos, permisos y respuestas de la API. |
+| Solicitante | Crear y seguir sus solicitudes, adjuntar evidencia y responder a la solución. |
+| Responsable | Atender los casos asignados, responder comentarios, registrar soluciones y solicitar una reasignación o un ajuste temporal de cupos. |
+| Coordinación | Revisar prioridades, asignar casos y consultar la carga del equipo y los tiempos de atención. |
+| Administración | Gestionar los roles habilitados para las cuentas. |
 
-El backend está organizado por capas. Los **controladores** reciben las peticiones HTTP, los **servicios** ejecutan reglas como asignar un responsable o reabrir una solicitud, y los **repositorios** acceden a los datos. Las pruebas con PostgreSQL cubren permisos, transiciones de estado, paginación y notificaciones. El frontend se organiza por funcionalidad, en áreas de identidad, solicitudes, coordinación y notificaciones.
+## Decisiones de ingeniería
 
-## Explorar el repositorio
+- **Asignación por especialidad y capacidad.** El backend filtra a los responsables disponibles con cupo, sugiere a quien tiene menos solicitudes activas y vuelve a comprobar el cupo al confirmar la asignación.
+- **Permisos aplicados en la API.** El acceso depende del rol y de la relación de la cuenta con cada solicitud. Las mismas reglas se aplican al abrir un caso por ID, buscarlo o acceder a sus adjuntos.
+- **Trazabilidad y seguimiento.** El historial registra autor, fecha y motivo de los cambios cuando corresponde. Incluye asignaciones, prioridades, transiciones de estado y actividad sobre adjuntos. Las notificaciones y los recordatorios ayudan a dar seguimiento a las soluciones pendientes de confirmación.
+- **Indicadores conectados a la operación.** El dashboard muestra las solicitudes creadas, resueltas y cerradas en el período elegido. Desde cada indicador se puede abrir la bandeja con el filtro correspondiente. La carga actual y la disponibilidad del equipo se consultan por separado.
 
-- [Guía de desarrollo local](docs/desarrollo-local.md) para configurar PostgreSQL, iniciar la aplicación y ejecutar las pruebas.
-- [Frontend](frontend/) y [backend](backend/).
-- [Contrato OpenAPI](backend/src/main/resources/static/openapi.yaml) y [roadmap](ROADMAP.md).
+## Stack y arquitectura
+
+| Capa | Implementación |
+| --- | --- |
+| Frontend | Angular 22 y TypeScript. Interfaz adaptable a escritorio y móvil, organizada por funcionalidad. |
+| Backend | Java 25 y Spring Boot. API REST, control de acceso con Spring Security y reglas de negocio en servicios transaccionales. |
+| Persistencia | PostgreSQL, Spring Data JPA y JDBC. Migraciones versionadas con Flyway. |
+| Pruebas | Vitest en el frontend. JUnit y pruebas de integración con PostgreSQL en el backend, incluidos permisos, cambios de estado y notificaciones. |
+
+Explora el [frontend](frontend/) y el [backend](backend/).
+
+## Probar la demo
+
+En Windows, con PowerShell 7, JDK 25, Node.js 24 con npm y PostgreSQL instalados, ejecuta desde la raíz del repositorio:
+
+```powershell
+.\scripts\demo.ps1
+```
+
+Cuando la terminal muestre **Demo lista**, abre el [inicio de sesión local](http://127.0.0.1:4210/entrar). El script prepara una base de demo con solicitudes, adjuntos y cuentas ficticias. La [guía de desarrollo local](docs/desarrollo-local.md) incluye las credenciales y los comandos de prueba.
+
+Para recorrer el flujo, abre **Demo · Certificado por asignar** como coordinador, revisa **Demo · Certificado con evidencias** como responsable y entra como solicitante para confirmar o reabrir una solicitud resuelta.
