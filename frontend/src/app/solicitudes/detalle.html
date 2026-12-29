@@ -288,7 +288,7 @@
   }
 
   @if (resultado.tipo === 'datos') {
-    <app-adjuntos-solicitud [solicitud]="actual" (cambiaron)="actualizarActividad()" />
+    <app-adjuntos-solicitud #adjuntos [solicitud]="actual" (cambiaron)="actualizarActividad()" />
 
     <section class="panel actividad" aria-labelledby="titulo-actividad">
       <div class="actividad-cabecera">
@@ -313,6 +313,13 @@
               @switch (evento.tipo) {
                 @case ('ADJUNTO_SUBIDO') {
                   <p>Subió el adjunto {{ evento.adjuntoNombre }}.</p>
+                  @if (adjuntos.archivoDeEvento(evento.clave); as archivo) {
+                    <button #abrirArchivo class="boton boton-secundario boton-adjunto" type="button"
+                      [attr.aria-label]="'Ver vista previa de ' + archivo.nombre"
+                      (click)="adjuntos.abrirVistaPrevia(archivo, abrirArchivo)">
+                      Ver vista previa
+                    </button>
+                  }
                 }
                 @case ('ADJUNTO_RETIRADO') {
                   <p>Retiró el adjunto {{ evento.adjuntoNombre }}.</p>

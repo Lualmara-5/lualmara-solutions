@@ -311,6 +311,10 @@ export class SolicitudesApi {
     return this.ruta + '/' + id + '/adjuntos/' + adjuntoId;
   }
 
+  contenidoAdjunto(id: number, adjuntoId: number) {
+    return this.http.get(this.enlaceAdjunto(id, adjuntoId), { responseType: 'blob' });
+  }
+
   subirAdjunto(id: number, archivo: File) {
     const datos = new FormData();
     datos.append('archivo', archivo);

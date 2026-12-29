@@ -23,9 +23,7 @@
           @for (adjunto of datos.archivos; track adjunto.id) {
             <li>
               <div class="archivo">
-                <a [href]="enlace(adjunto)" [attr.download]="adjunto.nombre" [attr.aria-label]="'Descargar ' + adjunto.nombre">
-                  {{ adjunto.nombre }}
-                </a>
+                <strong>{{ adjunto.nombre }}</strong>
                 <span>
                   @if (adjunto.tamano >= bytesPorMb) {
                     {{ adjunto.tamano / bytesPorMb | number: '1.0-2' }} MB
@@ -38,17 +36,51 @@
                   <time [attr.datetime]="adjunto.fecha">{{ adjunto.fecha | date: 'd MMM y, h:mm a' }}</time>
                 </span>
               </div>
-              @if (adjunto.puedeRetirar) {
-                <button #botonRetiro class="boton boton-secundario" type="button" [disabled]="ocupado() || !!retiro()"
-                  [attr.aria-label]="'Retirar ' + adjunto.nombre" (click)="abrirRetiro(adjunto, botonRetiro)">
-                  Retirar
+              <div class="acciones">
+                <button #botonVista class="boton boton-secundario" type="button"
+                  [attr.aria-label]="'Ver vista previa de ' + adjunto.nombre"
+                  (click)="abrirVistaPrevia(adjunto, botonVista)">
+                  Ver vista previa
                 </button>
-              }
+                <a class="boton boton-secundario" [href]="enlace(adjunto)" [attr.download]="adjunto.nombre"
+                  [attr.aria-label]="'Descargar ' + adjunto.nombre">Descargar</a>
+                @if (adjunto.puedeRetirar) {
+                  <button #botonRetiro class="boton boton-secundario" type="button" [disabled]="ocupado() || !!retiro()"
+                    [attr.aria-label]="'Retirar ' + adjunto.nombre" (click)="abrirRetiro(adjunto, botonRetiro)">
+                    Retirar
+                  </button>
+                }
+              </div>
             </li>
           }
         </ul>
       } @else {
         <p>Aún no hay adjuntos.</p>
+      }
+
+      @if (vistaPrevia(); as previa) {
+        <dialog #dialogoVistaPrevia class="vista-previa" aria-labelledby="titulo-vista-previa"
+          (cancel)="cerrarVistaPrevia($event)">
+          <h3 #tituloVistaPrevia id="titulo-vista-previa" tabindex="-1">{{ previa.archivo.nombre }}</h3>
+          <div class="acciones">
+            <button class="boton boton-secundario" type="button" (click)="cerrarVistaPrevia()">Cerrar vista previa</button>
+            <a class="boton boton-secundario" [href]="enlace(previa.archivo)" [attr.download]="previa.archivo.nombre">
+              Descargar
+            </a>
+          </div>
+          @switch (previa.tipo) {
+            @case ('cargando') { <p role="status">Cargando vista previa…</p> }
+            @case ('error') { <p role="alert">No se pudo mostrar la vista previa.</p> }
+            @case ('imagen') {
+              <img [src]="previa.url" [alt]="previa.archivo.nombre" (error)="errorVistaPrevia(previa.archivo)" />
+            }
+            @case ('pdf') {
+              <iframe [src]="previa.url" [title]="'Vista previa de ' + previa.archivo.nombre"
+                referrerpolicy="no-referrer"></iframe>
+              <p>Si tu navegador no muestra el PDF, puedes descargarlo.</p>
+            }
+          }
+        </dialog>
       }
 
       @if (retiro(); as archivo) {

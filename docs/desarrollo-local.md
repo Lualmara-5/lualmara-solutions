@@ -1,5 +1,49 @@
 # Guía de desarrollo local
 
+## Demo reproducible de la Fase 8
+
+En Windows, instala PowerShell 7, JDK 25, Node.js 24 con npm y los binarios de PostgreSQL. La primera ejecución puede necesitar conexión a internet para que Gradle y npm descarguen dependencias. Desde la raíz del repositorio, ejecuta
+
+```powershell
+.\scripts\demo.ps1
+```
+
+El script inicia un PostgreSQL local dedicado en el puerto `55429`, aplica Flyway a `lualmara_solutions_demo`, carga los ejemplos una sola vez y levanta el backend en `8089` y Angular en `4210`. Abre [la demo](http://127.0.0.1:4210/entrar) cuando aparezca **Demo lista**. Mantén abierta la terminal. Pulsa **Ctrl+C** para detener los servicios que inició el script.
+
+Los datos y registros se guardan en `%LOCALAPPDATA%\LualmaraSolutions\demo-roles`. La demo anterior conserva sus datos en `%LOCALAPPDATA%\LualmaraSolutions\demo`. Volver a ejecutar el script conserva los cambios que hayas hecho en la demo. Para repetir el recorrido desde cero sin borrar esos datos, selecciona otro directorio vacío. Si PostgreSQL está en una ruta distinta, indica su carpeta `bin` con `-PostgresBin`.
+
+```powershell
+.\scripts\demo.ps1 -Estado "$env:LOCALAPPDATA\LualmaraSolutions\demo-nueva"
+```
+
+Las contraseñas de esta tabla son ficticias y pertenecen a la demo local.
+
+| Usuario | Contraseña demo | Roles |
+| --- | --- | --- |
+| `luimartinezra` | `Demo-4AC8AB8ED7DFC64136BC71E89546` | Trabajador |
+| `secadavid` | `Demo-7A48A8F94FE94EA03AB9E6851F65` | Trabajador y Coordinador |
+| `dagarzon` | `Demo-DBCC4801059195635F15D9732077` | Trabajador y Responsable de apoyo en Documentos y certificados |
+
+Cada cuenta de la siguiente tabla tiene los roles de Trabajador y Responsable.
+
+| Categoría | Usuario | Contraseña demo |
+| --- | --- | --- |
+| Acceso y cuentas | `andresacosta` | `Demo-BA53478EEB4EF4FD799A` |
+| Equipos y periféricos | `mateorios` | `Demo-78FD5F0B6C9790305211` |
+| Software y aplicaciones | `valemolina` | `Demo-28808C875B757946FB31` |
+| Red y conectividad | `nicomendez` | `Demo-3881ACFCC7A18F74D64B` |
+| Recursos humanos | `lauragil` | `Demo-CF108BF5A99221F25B70` |
+| Documentos y certificados | `pauburitica` | `Demo-E6293C6258F2490D619F` |
+| Vacaciones y permisos | `isabelvega` | `Demo-984EBD7AA1D73B3ECF42` |
+| Nómina y beneficios | `julianpardo` | `Demo-D1D2C5D2C836031EB4A3` |
+| Instalaciones y servicios internos | `camirojas` | `Demo-8934F7AE0D527A5D0403` |
+| Otros / No lo sé | `tomassuarez` | `Demo-8506E4EC46D817C28964` |
+
+1. Entra como `luimartinezra` y abre la campana. **Demo · Confirmación con un recordatorio** tiene un aviso y **Demo · Confirmación con dos recordatorios** tiene dos. Abre un aviso para confirmar la solución o reabrir el caso.
+2. Entra como `pauburitica` y abre **Demo · Certificado con evidencias**. Encontrarás un PDF, una imagen y el historial de prioridad, asignación y atención. Las demás cuentas especialistas también tienen casos en su bandeja.
+3. Entra como `secadavid` y busca **Demo · Certificado por asignar** para cambiar su prioridad y asignarlo. Busca **Demo · Solicitud de otra cuenta** y repite la búsqueda como `luimartinezra` para comprobar el permiso.
+4. Entra como `dagarzon` para pasar de **Mis solicitudes** a **Solicitudes asignadas** con la misma cuenta.
+
 ## Identidad, acceso y perfil
 
 Configura `CORPORATE_DOMAIN` en el backend. El valor predeterminado para desarrollo es `empresaficticia.com`. En el inicio de sesión, el usuario de `luimartinezra@empresaficticia.com` es `luimartinezra`. **Mi perfil** muestra el correo completo y los roles.
@@ -22,7 +66,7 @@ Cada cuenta empieza con `TRABAJADOR`. Con aprobación del área, una persona con
 
 El comando sustituye los roles adicionales y conserva `TRABAJADOR`. Para revocar todos los adicionales, ejecuta `cuentas roles usuario`. Cada cambio registra quién lo hizo, el rol afectado y la fecha. Cuando cambian los roles, las sesiones previas de la cuenta dejan de ser válidas.
 
-Para una demo con el dominio ficticio, prepara estas cuentas en una base de desarrollo. Las pruebas de integración crean sus propias cuentas de prueba.
+Para seguir los ejemplos manuales de esta guía, prepara estas cuentas en una base de desarrollo. Las pruebas de integración crean sus propias cuentas de prueba.
 
 | Usuario corto | Roles |
 | --- | --- |

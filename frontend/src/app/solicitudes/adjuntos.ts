@@ -2,11 +2,16 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { BehaviorSubject, Observable, catchError, combineLatest, finalize, map, of, startWith, switchMap } from 'rxjs';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { BehaviorSubject, Observable, Subscription, catchError, combineLatest, finalize, map, of, startWith, switchMap } from 'rxjs';
 import { AdjuntoSolicitud, AdjuntosSolicitud, Solicitud, SolicitudesApi, leerProblema } from './solicitudes-api';
 
 const CARGANDO = { tipo: 'cargando' } as const;
 type VistaAdjuntos = typeof CARGANDO | { tipo: 'datos'; adjuntos: AdjuntosSolicitud } | { tipo: 'error'; detalle: string };
+type VistaPrevia =
+  | { tipo: 'cargando' | 'error'; archivo: AdjuntoSolicitud }
+  | { tipo: 'imagen'; archivo: AdjuntoSolicitud; url: string }
+  | { tipo: 'pdf'; archivo: AdjuntoSolicitud; url: SafeResourceUrl };
 
 @Component({
   selector: 'app-adjuntos-solicitud',
@@ -22,6 +27,13 @@ export class Adjuntos {
   private readonly api = inject(SolicitudesApi);
   private readonly destroy = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly sanitizador = inject(DomSanitizer);
+  private readonly tituloVistaPrevia = viewChild<ElementRef<HTMLElement>>('tituloVistaPrevia');
+  private readonly dialogoVistaPrevia = viewChild<ElementRef<HTMLDialogElement>>('dialogoVistaPrevia');
+  private cargaPrevia?: Subscription;
+  private urlPrevia?: string;
+  private botonVistaPrevia?: HTMLButtonElement;
+  protected readonly vistaPrevia = signal<VistaPrevia | null>(null);
   private readonly titulo = viewChild<ElementRef<HTMLElement>>('titulo');
   private readonly tituloRetiro = viewChild<ElementRef<HTMLElement>>('tituloRetiro');
   private botonRetiro?: HTMLButtonElement;
@@ -46,7 +58,64 @@ export class Adjuntos {
     { initialValue: CARGANDO },
   );
 
+  constructor() {
+    this.destroy.onDestroy(() => this.limpiarVistaPrevia());
+  }
+
+  archivoDeEvento(clave: string): AdjuntoSolicitud | undefined {
+    const vista = this.vista();
+    return vista.tipo === 'datos'
+      ? vista.adjuntos.archivos.find((archivo) => clave === 'ADJUNTO_SUBIDO-' + archivo.id)
+      : undefined;
+  }
+
+  abrirVistaPrevia(archivo: AdjuntoSolicitud, boton: HTMLButtonElement): void {
+    this.limpiarVistaPrevia();
+    this.botonVistaPrevia = boton;
+    this.vistaPrevia.set({ tipo: 'cargando', archivo });
+    afterNextRender({
+      write: () => {
+        this.dialogoVistaPrevia()?.nativeElement.showModal();
+        this.tituloVistaPrevia()?.nativeElement.focus();
+      },
+    }, { injector: this.injector });
+    this.cargaPrevia = this.api.contenidoAdjunto(this.solicitud().id, archivo.id).subscribe({
+      next: (contenido) => {
+        if (!contenido.size || !['image/jpeg', 'image/png', 'application/pdf'].includes(contenido.type)) {
+          this.vistaPrevia.set({ tipo: 'error', archivo });
+          return;
+        }
+        this.urlPrevia = URL.createObjectURL(contenido);
+        this.vistaPrevia.set(contenido.type === 'application/pdf'
+          ? { tipo: 'pdf', archivo, url: this.sanitizador.bypassSecurityTrustResourceUrl(this.urlPrevia) }
+          : { tipo: 'imagen', archivo, url: this.urlPrevia });
+      },
+      error: () => this.vistaPrevia.set({ tipo: 'error', archivo }),
+    });
+  }
+
+  protected cerrarVistaPrevia(evento?: Event): void {
+    evento?.preventDefault();
+    const boton = this.botonVistaPrevia;
+    this.limpiarVistaPrevia();
+    this.enfocarAlRenderizar(() => boton);
+  }
+
+  protected errorVistaPrevia(archivo: AdjuntoSolicitud): void {
+    this.vistaPrevia.set({ tipo: 'error', archivo });
+  }
+
+  private limpiarVistaPrevia(): void {
+    this.cargaPrevia?.unsubscribe();
+    this.cargaPrevia = undefined;
+    if (this.urlPrevia) URL.revokeObjectURL(this.urlPrevia);
+    this.urlPrevia = undefined;
+    this.botonVistaPrevia = undefined;
+    this.vistaPrevia.set(null);
+  }
+
   protected reintentar(): void {
+    this.limpiarVistaPrevia();
     this.recarga.next();
   }
 

@@ -147,6 +147,10 @@ ol {
   color: var(--secundario);
   font-size: 0.86rem;
 }
+.boton-adjunto {
+  margin-top: 0.45rem;
+}
+
 .mensaje-evento {
   margin-top: 0.35rem;
   white-space: pre-wrap;

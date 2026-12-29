@@ -13,6 +13,7 @@
 
 .archivos li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.7rem;
@@ -28,10 +29,47 @@
   min-width: 0;
 }
 
-.archivo a {
-  color: var(--petroleo);
-  font-weight: 650;
+.archivo strong,
+.vista-previa h3 {
   overflow-wrap: anywhere;
+}
+
+.vista-previa {
+  display: grid;
+  gap: 0.8rem;
+  width: min(56rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  color: var(--texto);
+  background: var(--blanco);
+  padding: 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.6rem;
+}
+
+.vista-previa:not([open]) {
+  display: none;
+}
+
+.vista-previa::backdrop {
+  background: #10253baf;
+}
+
+.vista-previa h3 {
+  margin: 0;
+}
+
+.vista-previa img {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 70vh;
+  object-fit: contain;
+}
+
+.vista-previa iframe {
+  width: 100%;
+  height: min(68vh, 44rem);
+  border: 1px solid var(--borde);
 }
 
 .archivo span,
