@@ -40,6 +40,7 @@
             <legend>Responsable</legend>
             <div class="tarjetas">
               @for (cuenta of opciones.cuentas; track cuenta.id) {
+                @let limite = cuenta.limite ?? 3;
                 <label class="candidato" [class.recomendado]="cuenta.recomendado">
                   <input type="radio" name="responsable" [value]="cuenta.id" required
                     [checked]="cuenta.id === responsable()" (change)="responsable.set(cuenta.id)" />
@@ -48,11 +49,14 @@
                     <span class="usuario">{{ cuenta.usuario }}</span>
                     <span class="etiquetas">
                       @if (cuenta.recomendado) {
-                        <span class="etiqueta sugerencia">Recomendada</span>
+                        <span class="etiqueta sugerencia">Sugerencia del sistema</span>
                       }
-                      <span class="etiqueta" [class.libre]="!cuenta.solicitudesActivas" [class.carga]="cuenta.solicitudesActivas">
-                        @if (!cuenta.solicitudesActivas) { Libre · }
-                        {{ cuenta.solicitudesActivas }} de {{ cuenta.limite ?? 3 }} cupos
+                      <span class="etiqueta cupos">
+                        {{ limite - cuenta.solicitudesActivas }}/{{ limite }} cupos disponibles
+                      </span>
+                      <span class="etiqueta carga">
+                        {{ cuenta.solicitudesActivas }}
+                        {{ cuenta.solicitudesActivas === 1 ? 'solicitud activa' : 'solicitudes activas' }}
                       </span>
                     </span>
                   </span>

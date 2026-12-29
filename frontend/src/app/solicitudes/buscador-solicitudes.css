@@ -1,5 +1,5 @@
 :host {
-  flex: 1 1 23rem;
+  width: 100%;
   min-width: 0;
   max-width: 32rem;
 }
@@ -9,18 +9,18 @@
 }
 
 .entrada {
-  --foco: var(--petroleo);
+  --foco: var(--primario);
   display: flex;
   align-items: center;
   min-width: 0;
-  border: 1px solid #71879b;
+  border: 1px solid var(--borde);
   border-radius: 0.55rem;
-  background: white;
+  background: var(--fondo);
   color: var(--texto);
 }
 
 .entrada:focus-within {
-  outline: 2px solid #72bfb1;
+  outline: 2px solid var(--primario);
   outline-offset: 2px;
 }
 
@@ -50,11 +50,11 @@ input:focus {
   border: 0;
   border-radius: 0.5rem;
   background: transparent;
-  color: var(--petroleo);
+  color: var(--primario);
 }
 
 .enviar:hover:not(:disabled) {
-  background: #eaf5f2;
+  background: var(--primario-suave);
 }
 
 .enviar:disabled {
@@ -65,30 +65,12 @@ input:focus {
   display: none;
 }
 
-.icono-busqueda {
-  width: 0.77rem;
-  height: 0.77rem;
-  position: relative;
-  margin: 0 -0.12rem 0.13rem 0;
-  border: 2px solid currentColor;
-  border-radius: 50%;
+.icono-campo {
+  margin-inline-start: 0.75rem;
+  color: var(--contorno);
 }
-
-.icono-busqueda::after {
-  content: '';
-  position: absolute;
-  top: 0.52rem;
-  left: 0.48rem;
-  width: 0.38rem;
-  height: 2px;
-  border-radius: 2px;
-  background: currentColor;
-  transform: rotate(45deg);
-  transform-origin: left center;
-}
-
 .sugerencias {
-  --foco: var(--petroleo);
+  --foco: var(--primario);
   position: absolute;
   z-index: 4;
   inset-inline: 0;
@@ -99,7 +81,7 @@ input:focus {
   border-radius: 0.7rem;
   background: white;
   color: var(--texto);
-  box-shadow: 0 0.65rem 1.8rem #0e1f3650;
+  box-shadow: var(--sombra-flotante);
 }
 
 .sugerencias p,
@@ -109,7 +91,7 @@ input:focus {
 
 .ver-todos {
   display: block;
-  color: var(--petroleo);
+  color: var(--primario);
   font-weight: 720;
 }
 
@@ -117,18 +99,20 @@ input:focus {
   text-decoration: underline;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   :host {
+    width: auto;
     flex: 0 0 auto;
     margin-inline-start: auto;
   }
 
   .lupa-movil {
     display: grid;
-    border: 1px solid #71879b;
-    background: #203a55;
-    color: white;
+    color: var(--secundario);
   }
+
+  .lupa-movil:hover,
+  .lupa-movil[aria-expanded='true'] { background: var(--superficie); }
 
   .formulario {
     display: none;
@@ -140,11 +124,11 @@ input:focus {
     border: 1px solid var(--borde);
     border-radius: 0.7rem;
     background: white;
-    box-shadow: 0 0.65rem 1.8rem #0e1f3650;
+    box-shadow: var(--sombra-flotante);
   }
 
   .entrada:focus-within {
-    outline-color: var(--petroleo);
+    outline-color: var(--primario);
   }
 
   .formulario.desplegado {

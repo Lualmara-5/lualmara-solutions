@@ -81,4 +81,48 @@ describe('Detalle de solicitud', () => {
       .toBe('Solicitud no encontrada');
     http.verify();
   });
+
+  it('destaca el hito vigente y ordena la actividad desde lo más reciente', () => {
+    const fixture = TestBed.createComponent(Detalle);
+    const http = TestBed.inject(HttpTestingController);
+    const detalle = fixture.nativeElement as HTMLElement;
+    const eventos = [
+      { clave: 'ESTADO-1', tipo: 'ESTADO', estadoNuevo: 'RESUELTA', autor: 'Ana',
+        fecha: '2026-12-25T10:00:00Z', mensaje: 'Primera solución.' },
+      { clave: 'ESTADO-2', tipo: 'ESTADO', estadoNuevo: 'REABIERTA', autor: 'Luis',
+        fecha: '2026-12-26T10:00:00Z', mensaje: 'El problema continúa en móvil.' },
+    ];
+
+    fixture.detectChanges();
+    http.expectOne(ruta).flush({ ...solicitud, estado: 'REABIERTA' });
+    http.expectOne(ruta + '/historial').flush(eventos);
+    fixture.detectChanges();
+    http.expectOne(ruta + '/adjuntos').flush(sinAdjuntos);
+    fixture.detectChanges();
+
+    expect(detalle.querySelector('[aria-current="step"]')?.textContent).toContain('Reabierta');
+    expect(detalle.querySelector('.nota-seguimiento')?.textContent).toContain(eventos[1].mensaje);
+    expect(detalle.querySelector('.eventos li')?.textContent).toContain(eventos[1].mensaje);
+
+    detalle.querySelector<HTMLButtonElement>('.actividad-cabecera button')!.click();
+    http.expectOne(ruta).flush({ ...solicitud, estado: 'RESUELTA', esSolicitante: true, revisionResolucion: 2 });
+    http.expectOne(ruta + '/historial').flush([...eventos, {
+      clave: 'ESTADO-3', tipo: 'ESTADO', estadoNuevo: 'RESUELTA', autor: 'Ana',
+      fecha: '2026-12-27T10:00:00Z', mensaje: 'Solución revisada.',
+    }]);
+    fixture.detectChanges();
+    http.expectOne(ruta + '/adjuntos').flush(sinAdjuntos);
+    fixture.detectChanges();
+
+    expect(detalle.querySelector('[aria-current="step"]')?.textContent).toContain('Resuelta');
+    expect(detalle.querySelector('.nota-seguimiento')?.textContent).toContain('Solución revisada.');
+    expect(detalle.querySelector('.eventos li')?.textContent).toContain('Solución revisada.');
+    detalle.querySelector<HTMLButtonElement>('.resumen #responder-solucion')!.click();
+    fixture.detectChanges();
+    const avisoCierre = detalle.querySelector('.resumen #confirmacion-cierre');
+    expect(avisoCierre).not.toBeNull();
+    expect(avisoCierre?.parentElement?.textContent).toContain('Confirmar y cerrar');
+    expect(detalle.querySelector('.seguimiento #confirmacion-cierre')).toBeNull();
+    http.verify();
+  });
 });

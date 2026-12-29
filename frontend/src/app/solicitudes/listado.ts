@@ -98,6 +98,7 @@ export class Listado {
 
   protected readonly ambito = this.ruta.snapshot.data['ambito'] as AmbitoSolicitudes;
   private readonly inicial = leerConsulta(this.ruta.snapshot.queryParamMap, this.ambito);
+  protected readonly filtrosVisibles = signal(false);
   protected readonly borrador = signal(this.inicial.filtros);
   private readonly consulta = this.ruta.queryParamMap.pipe(
     map((params) => leerConsulta(params, this.ambito)),
@@ -113,13 +114,14 @@ export class Listado {
   protected readonly accesos: {
     clave: keyof BandejaCoordinacion['pendientes'];
     nombre: string;
+    icono: string;
     parametros: Partial<Filtros>;
   }[] = [
-    { clave: 'porAsignar', nombre: 'Por asignar',
+    { clave: 'porAsignar', nombre: 'Por asignar', icono: 'ri-tiempo',
       parametros: { estado: 'PENDIENTE', responsable: 'SIN_RESPONSABLE', antiguasPrimero: true } },
-    { clave: 'reasignaciones', nombre: 'Reasignaciones pendientes',
+    { clave: 'reasignaciones', nombre: 'Reasignaciones pendientes', icono: 'ri-reasignar',
       parametros: { reasignacionPendiente: true, antiguasPrimero: true } },
-    { clave: 'porConfirmar', nombre: 'Esperando confirmación', parametros: { estado: 'RESUELTA' } },
+    { clave: 'porConfirmar', nombre: 'Esperando confirmación', icono: 'ri-confirmar', parametros: { estado: 'RESUELTA' } },
   ];
   protected readonly bandeja = toSignal(this.ambito === 'TODAS' ? this.recargar.pipe(
     switchMap(() => this.api.bandejaCoordinacion().pipe(catchError(() => of(null)))),
@@ -190,6 +192,7 @@ export class Listado {
 
   protected aplicarFiltros(evento?: Event): void {
     evento?.preventDefault();
+    if (evento) this.filtrosVisibles.set(false);
     const filtros = { ...this.borrador(), q: this.borrador().q.trim() };
     this.borrador.set(filtros);
     void this.router.navigate([], { relativeTo: this.ruta, queryParams: this.parametros(filtros) });
@@ -206,6 +209,12 @@ export class Listado {
   protected hayFiltros(): boolean {
     const { antiguasPrimero, prioridadPrimero, ...filtros } = this.filtro().filtros;
     return Object.values(filtros).some(Boolean);
+  }
+
+  protected cantidadFiltros(): number {
+    const { hito, hitoDesde, hitoHasta, creadaDesde, creadaHasta, ...filtros } = this.filtro().filtros;
+    const periodo = Boolean(hito || hitoDesde || hitoHasta || creadaDesde || creadaHasta);
+    return Object.values(filtros).filter(Boolean).length + Number(periodo);
   }
 
   protected responsableVisible(): boolean {

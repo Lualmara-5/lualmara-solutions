@@ -1,8 +1,14 @@
 .cabecera-usuarios {
   margin-bottom: 1.2rem;
 }
-.cabecera-usuarios h1 {
-  font-size: clamp(1.75rem, 4vw, 2.35rem);
+.cabecera-usuarios p {
+  margin-top: 0.35rem;
+  color: var(--secundario);
+  font-size: 0.9rem;
+}
+.acciones-usuario .rol-activo {
+  background: var(--primario-suave);
+  color: var(--primario-oscuro);
 }
 .aviso-usuarios {
   margin-bottom: 0.9rem;
@@ -41,15 +47,15 @@
 }
 .roles-usuario li {
   padding: 0.22rem 0.55rem;
-  border-radius: 0.45rem;
-  background: #edf4fb;
-  color: #234f81;
+  border-radius: 999px;
+  background: var(--primario-suave);
+  color: var(--primario-oscuro);
   font-size: 0.81rem;
   font-weight: 650;
 }
 .roles-usuario .rol-administrador {
-  background: #e3f3ef;
-  color: #145c4d;
+  background: var(--exito-suave);
+  color: var(--exito-texto);
 }
 @media (max-width: 980px) {
   .usuario {
@@ -62,5 +68,20 @@
 @media (max-width: 520px) {
   .usuario {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .lista-usuarios {
+    display: grid;
+    gap: 0.65rem;
+    border: 0;
+    background: transparent;
+  }
+  .usuario,
+  .usuario + .usuario {
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-panel);
+    background: var(--blanco);
   }
 }

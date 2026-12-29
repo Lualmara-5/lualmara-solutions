@@ -8,6 +8,7 @@ import com.lualmara.solutions.model.EstadoSolicitud;
 import com.lualmara.solutions.model.Solicitud;
 import com.lualmara.solutions.service.AdjuntosSolicitudService;
 import com.lualmara.solutions.service.AsignacionService;
+import com.lualmara.solutions.service.CapacidadService;
 import com.lualmara.solutions.service.SolicitudService;
 import jakarta.persistence.EntityManager;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -37,6 +38,7 @@ public class DatosDemo {
     private static final String DOMINIO = "@empresaficticia.com";
     private static final String DOCUMENTOS = "DOCUMENTOS_CERTIFICADOS";
     private static final String ACCESO = "ACCESO_CUENTAS";
+    private static final String OTROS = "OTROS";
     private static final ZoneId BOGOTA = ZoneId.of("America/Bogota");
     private static final List<Especialista> ESPECIALISTAS = List.of(
             new Especialista("ACCESO_CUENTAS", "andresacosta", "Andrés Acosta", "Demo-BA53478EEB4EF4FD799A", null),
@@ -48,21 +50,23 @@ public class DatosDemo {
             new Especialista("VACACIONES_PERMISOS", "isabelvega", "Isabel Vega", "Demo-984EBD7AA1D73B3ECF42", "Consulta sobre vacaciones"),
             new Especialista("NOMINA_BENEFICIOS", "julianpardo", "Julián Pardo", "Demo-D1D2C5D2C836031EB4A3", "Consulta de beneficios"),
             new Especialista("INSTALACIONES_SERVICIOS", "camirojas", "Camila Rojas", "Demo-8934F7AE0D527A5D0403", "Revisión de sala compartida"),
-            new Especialista("OTROS", "tomassuarez", "Tomás Suárez", "Demo-8506E4EC46D817C28964", "Orientación para una solicitud")
+            new Especialista(OTROS, "tomassuarez", "Tomás Suárez", "Demo-8506E4EC46D817C28964", "Orientación para una solicitud")
     );
 
     private final Cuentas cuentas;
     private final SolicitudService solicitudes;
     private final AsignacionService asignaciones;
+    private final CapacidadService capacidad;
     private final AdjuntosSolicitudService adjuntos;
     private final JdbcTemplate jdbc;
     private final EntityManager entidad;
 
     public DatosDemo(Cuentas cuentas, SolicitudService solicitudes, AsignacionService asignaciones,
-                     AdjuntosSolicitudService adjuntos, JdbcTemplate jdbc, EntityManager entidad) {
+                     CapacidadService capacidad, AdjuntosSolicitudService adjuntos, JdbcTemplate jdbc, EntityManager entidad) {
         this.cuentas = cuentas;
         this.solicitudes = solicitudes;
         this.asignaciones = asignaciones;
+        this.capacidad = capacidad;
         this.adjuntos = adjuntos;
         this.jdbc = jdbc;
         this.entidad = entidad;
@@ -81,9 +85,19 @@ public class DatosDemo {
                     nombre text PRIMARY KEY
                 )
                 """);
-        if (jdbc.update("INSERT INTO demo_cargas VALUES ('fase8') ON CONFLICT DO NOTHING") == 0) {
-            return;
+        if (registrarCarga("fase8")) {
+            prepararSolicitudesBase();
         }
+        if (registrarCarga("estados_cupo_dashboard")) {
+            prepararEstadosCupo();
+        }
+    }
+
+    private boolean registrarCarga(String nombre) {
+        return jdbc.update("INSERT INTO demo_cargas (nombre) VALUES (?) ON CONFLICT DO NOTHING", nombre) == 1;
+    }
+
+    private void prepararSolicitudesBase() throws IOException {
         if (Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM cuentas)", Boolean.class))) {
             throw new IllegalStateException("Usa una base de demo vacía para la primera carga.");
         }
@@ -130,6 +144,35 @@ public class DatosDemo {
         }
     }
 
+    private void prepararEstadosCupo() {
+        var solicitante = cuentas.loadUserByUsername("luimartinezra");
+        var coordinacion = cuentas.loadUserByUsername("secadavid");
+        var cupoCompleto = responsableDashboard("demo.andreslopez", "Andrés López", "Demo-CupoCompleto-921F");
+        var sobreCupo = responsableDashboard("demo.sofiacastro", "Sofía Castro", "Demo-SobreElCupo-425B");
+        var indisponible = responsableDashboard("demo.diegovargas", "Diego Vargas", "Demo-Indisponible-876A");
+        entidad.flush();
+
+        for (String titulo : List.of("Consulta de atención interna", "Datos de una solicitud", "Seguimiento de una consulta")) {
+            agregarAsignada(solicitante, coordinacion, cupoCompleto, OTROS, titulo);
+        }
+
+        var enProceso = agregarAsignada(solicitante, coordinacion, sobreCupo, OTROS, "Atención con cupo temporal");
+        agregarAsignada(solicitante, coordinacion, sobreCupo, OTROS, "Consulta pendiente de atención");
+        solicitudes.cambiarEstado(sobreCupo, enProceso.getId(), EstadoSolicitud.EN_PROCESO, null);
+        capacidad.pedir(sobreCupo, enProceso.getId(), 1, "Reducción temporal de ejemplo para el dashboard.");
+        var reduccion = capacidad.vigentes(Set.of(enProceso.getId())).get(enProceso.getId());
+        capacidad.decidir(coordinacion, enProceso.getId(), reduccion.id(), true);
+
+        agregarAsignada(solicitante, coordinacion, indisponible, OTROS, "Atención antes de pausa");
+        cuentas.cambiarDisponibilidad(indisponible, false);
+    }
+
+    private UsuarioAutenticado responsableDashboard(String usuario, String nombre, String clave) {
+        var responsable = cuenta(usuario, nombre, clave, Set.of(Rol.RESPONSABLE));
+        cuentas.actualizarEspecialidades(usuario, Set.of(OTROS));
+        return responsable;
+    }
+
     private UsuarioAutenticado cuenta(String usuario, String nombre, String clave, Set<Rol> roles) {
         cuentas.crear(usuario + DOMINIO, nombre, clave);
         if (!roles.isEmpty()) {
@@ -138,11 +181,12 @@ public class DatosDemo {
         return cuentas.loadUserByUsername(usuario);
     }
 
-    private void agregarAsignada(UsuarioAutenticado solicitante, UsuarioAutenticado coordinacion,
-                                 UsuarioAutenticado responsable, String categoria, String titulo) {
+    private Solicitud agregarAsignada(UsuarioAutenticado solicitante, UsuarioAutenticado coordinacion,
+                                      UsuarioAutenticado responsable, String categoria, String titulo) {
         Solicitud caso = solicitudes.crear(solicitante, "Demo · " + titulo,
                 "Solicitud ficticia para recorrer la bandeja del responsable.", categoria);
         asignaciones.confirmar(coordinacion, caso.getId(), categoria, responsable.id(), null, null);
+        return caso;
     }
 
     private void resolver(UsuarioAutenticado solicitante, UsuarioAutenticado responsable,

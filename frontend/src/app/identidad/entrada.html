@@ -1,22 +1,37 @@
-<section class="panel identidad entrada" aria-labelledby="titulo-entrada">
-  <h1 id="titulo-entrada">Iniciar sesión</h1>
-  <form #formulario="ngForm" (ngSubmit)="entrar()">
-    <label for="usuario">Usuario</label>
-    <input
-      id="usuario" name="usuario" [(ngModel)]="usuario" autocomplete="username"
-      autocapitalize="none" spellcheck="false" required maxlength="64"
-      pattern="[a-zA-Z0-9_+%.\-]+" aria-describedby="ayuda-usuario"
-    />
-    <p id="ayuda-usuario">Usa la parte de tu correo corporativo que va antes del &#64;.</p>
+<div class="acceso">
+  <header class="acceso-marca">
+    <span class="marca-icono" aria-hidden="true"><span class="ri-icono ri-marca" aria-hidden="true"></span></span>
+    <div>
+      <p class="nombre-marca">Lualmara Solutions</p>
+      <p>Gestión interna de solicitudes</p>
+    </div>
+  </header>
+  <section class="panel identidad entrada" aria-labelledby="titulo-entrada">
+    <h1 id="titulo-entrada">Iniciar sesión</h1>
+    <form #formulario="ngForm" (ngSubmit)="entrar()">
+      <label for="usuario">Usuario</label>
+      <div class="campo-acceso">
+        <span class="ri-icono ri-usuario" aria-hidden="true"></span>
+        <input
+          id="usuario" name="usuario" [(ngModel)]="usuario" autocomplete="username"
+          autocapitalize="none" spellcheck="false" required maxlength="64"
+          pattern="[a-zA-Z0-9_+%.\-]+" aria-describedby="ayuda-usuario"
+        />
+      </div>
+      <p id="ayuda-usuario">Usa la parte de tu correo corporativo que va antes del &#64;.</p>
 
-    <label for="clave">Contraseña</label>
-    <input id="clave" name="clave" [(ngModel)]="clave" type="password" autocomplete="current-password" required />
+      <label for="clave">Contraseña</label>
+      <div class="campo-acceso">
+        <span class="ri-icono ri-clave" aria-hidden="true"></span>
+        <input id="clave" name="clave" [(ngModel)]="clave" type="password" autocomplete="current-password" required />
+      </div>
 
-    @if (problema()) {
-      <p class="aviso aviso-error" role="alert">{{ problema() }}</p>
-    }
-    <button class="boton boton-principal" type="submit" [disabled]="formulario.invalid || ocupado()">
-      {{ ocupado() ? 'Entrando…' : 'Entrar' }}
-    </button>
-  </form>
-</section>
+      @if (problema()) {
+        <p class="aviso aviso-error" role="alert">{{ problema() }}</p>
+      }
+      <button class="boton boton-principal" type="submit" [disabled]="formulario.invalid || ocupado()">
+        {{ ocupado() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+  </section>
+</div>

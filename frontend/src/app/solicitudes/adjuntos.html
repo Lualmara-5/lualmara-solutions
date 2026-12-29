@@ -1,5 +1,35 @@
 <section class="panel adjuntos" aria-labelledby="titulo-adjuntos">
-  <h2 #titulo id="titulo-adjuntos" tabindex="-1">Adjuntos</h2>
+  @let resultado = vista();
+  @let datos = resultado.tipo === 'datos' ? resultado.adjuntos : null;
+  <header class="cabecera-adjuntos">
+    <h2 #titulo id="titulo-adjuntos" tabindex="-1">
+      Adjuntos
+      @if (datos) {
+        <span class="conteo-adjuntos mono" [attr.aria-label]="datos.archivos.length + ' de ' + maximoAdjuntos + ' adjuntos'">
+          ({{ datos.archivos.length }} / {{ maximoAdjuntos }})
+        </span>
+      }
+    </h2>
+    @if (datos && datos.puedeSubir && datos.archivos.length < maximoAdjuntos && !retiro()) {
+      <form class="formulario-subida" (submit)="$event.preventDefault(); subir(archivo)">
+        <label class="elegir-archivo" for="archivo-adjunto">
+          Subir archivo
+          <input id="archivo-adjunto" #archivo class="solo-lector" type="file"
+            accept=".pdf,.jpg,.jpeg,.png" aria-describedby="limites-adjuntos"
+            required [disabled]="ocupado()" (change)="problema.set('')" />
+        </label>
+        <div class="archivo-elegido" [class.sin-archivo]="!archivo.files?.length">
+          <span role="status">{{ archivo.files?.item(0)?.name }}</span>
+          <button class="boton boton-principal boton-compacto" type="submit" [disabled]="ocupado() || !archivo.files?.length">
+            {{ ocupado() ? 'Subiendo…' : 'Subir adjunto' }}
+          </button>
+        </div>
+      </form>
+    }
+  </header>
+  @if (datos?.puedeSubir) {
+    <p id="limites-adjuntos">PDF, JPG o PNG. Hasta 10 MB por archivo.</p>
+  }
   @if (confirmacion()) {
     <p class="aviso aviso-exito" role="status">{{ confirmacion() }}</p>
   }
@@ -7,7 +37,6 @@
     <p class="aviso aviso-error" role="alert">{{ problema() }}</p>
   }
 
-  @let resultado = vista();
   @switch (resultado.tipo) {
     @case ('cargando') {
       <p role="status">Cargando adjuntos…</p>
@@ -17,10 +46,10 @@
       <button class="boton boton-secundario" type="button" (click)="reintentar()">Reintentar adjuntos</button>
     }
     @case ('datos') {
-      @let datos = resultado.adjuntos;
-      @if (datos.archivos.length) {
+      @let adjuntos = resultado.adjuntos;
+      @if (adjuntos.archivos.length) {
         <ul class="archivos" role="list">
-          @for (adjunto of datos.archivos; track adjunto.id) {
+          @for (adjunto of adjuntos.archivos; track adjunto.id) {
             <li>
               <div class="archivo">
                 <strong>{{ adjunto.nombre }}</strong>
@@ -33,19 +62,19 @@
                     {{ adjunto.tamano }} B
                   }
                   · {{ adjunto.autor }} ·
-                  <time [attr.datetime]="adjunto.fecha">{{ adjunto.fecha | date: 'd MMM y, h:mm a' }}</time>
+                  <time [attr.datetime]="adjunto.fecha">{{ adjunto.fecha | date: 'd MMM' }}</time>
                 </span>
               </div>
               <div class="acciones">
-                <button #botonVista class="boton boton-secundario" type="button"
+                <button #botonVista class="boton boton-secundario boton-compacto boton-vista" type="button"
                   [attr.aria-label]="'Ver vista previa de ' + adjunto.nombre"
                   (click)="abrirVistaPrevia(adjunto, botonVista)">
-                  Ver vista previa
+                  Vista previa
                 </button>
-                <a class="boton boton-secundario" [href]="enlace(adjunto)" [attr.download]="adjunto.nombre"
+                <a class="boton boton-secundario boton-compacto" [href]="enlace(adjunto)" [attr.download]="adjunto.nombre"
                   [attr.aria-label]="'Descargar ' + adjunto.nombre">Descargar</a>
                 @if (adjunto.puedeRetirar) {
-                  <button #botonRetiro class="boton boton-secundario" type="button" [disabled]="ocupado() || !!retiro()"
+                  <button #botonRetiro class="boton boton-secundario boton-compacto" type="button" [disabled]="ocupado() || !!retiro()"
                     [attr.aria-label]="'Retirar ' + adjunto.nombre" (click)="abrirRetiro(adjunto, botonRetiro)">
                     Retirar
                   </button>
@@ -88,10 +117,10 @@
           (submit)="$event.preventDefault(); retirar(motivo.value)">
           <h3 #tituloRetiro id="titulo-retiro-adjunto" tabindex="-1">Retirar {{ archivo.nombre }}</h3>
           <p>El archivo dejará de estar disponible para descarga.</p>
-          <div class="campo-adjunto" [hidden]="!datos.retiroRequiereMotivo">
+          <div class="campo-adjunto" [hidden]="!adjuntos.retiroRequiereMotivo">
             <label for="motivo-retiro-adjunto">Motivo del retiro</label>
             <textarea id="motivo-retiro-adjunto" #motivo rows="3" maxlength="4000"
-              [required]="datos.retiroRequiereMotivo" [disabled]="ocupado() || !datos.retiroRequiereMotivo"></textarea>
+              [required]="adjuntos.retiroRequiereMotivo" [disabled]="ocupado() || !adjuntos.retiroRequiereMotivo"></textarea>
           </div>
           <div class="acciones">
             <button class="boton boton-principal" type="submit" [disabled]="ocupado()">
@@ -102,22 +131,8 @@
             </button>
           </div>
         </form>
-      } @else if (datos.puedeSubir) {
-        @if (datos.archivos.length >= maximoAdjuntos) {
-          <p>La solicitud alcanzó el límite de 5 adjuntos vigentes.</p>
-        } @else {
-          <form class="formulario-adjunto" (submit)="$event.preventDefault(); subir(archivo)">
-            <label for="archivo-adjunto">Seleccionar archivo</label>
-            <span id="limites-adjuntos">PDF, JPG, JPEG o PNG. Hasta 10 MB por archivo y 5 adjuntos vigentes.</span>
-            <div class="acciones">
-              <input id="archivo-adjunto" #archivo type="file" accept=".pdf,.jpg,.jpeg,.png"
-                aria-describedby="limites-adjuntos" required [disabled]="ocupado()" />
-              <button class="boton boton-principal" type="submit" [disabled]="ocupado()">
-                {{ ocupado() ? 'Subiendo…' : 'Subir adjunto' }}
-              </button>
-            </div>
-          </form>
-        }
+      } @else if (adjuntos.puedeSubir && adjuntos.archivos.length >= maximoAdjuntos) {
+        <p class="limite-alcanzado">La solicitud alcanzó el límite de {{ maximoAdjuntos }} adjuntos vigentes.</p>
       }
     }
   }

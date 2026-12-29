@@ -11,18 +11,23 @@ li {
   justify-content: space-between;
   gap: 0.55rem;
   padding: 0.75rem;
-  border-bottom: 1px solid var(--borde);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-panel);
+  background: var(--blanco);
 }
 
+li + li { margin-top: 0.55rem; }
+
 li.sin-leer {
-  background: #edf7f5;
+  border-inline-start: 3px solid var(--primario);
+  background: #f7f8ff;
 }
 
 li a {
   display: grid;
   gap: 0.25rem;
   min-width: 0;
-  color: var(--petroleo);
+  color: var(--primario);
   overflow-wrap: anywhere;
 }
 
@@ -36,7 +41,7 @@ li a span {
 }
 
 li a .marca-lectura {
-  color: #245447;
+  color: var(--exito-texto);
   font-weight: 650;
 }
 

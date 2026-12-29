@@ -18,6 +18,13 @@ interface Carga {
   limite: number;
 }
 
+const estadosCarga = {
+  disponible: 'Disponible',
+  completo: 'Cupo completo',
+  excedido: 'Sobre el cupo',
+  indisponible: 'Indisponible',
+} as const;
+
 interface Mediana {
   casos: number;
   horas: number | null;
@@ -63,6 +70,7 @@ function estadoDe<T>(peticion: Observable<T>, mensaje: string): Observable<Estad
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dashboard {
+  protected readonly estadosCarga = estadosCarga;
   private readonly http = inject(HttpClient);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -92,15 +100,15 @@ export class Dashboard {
         map(({ primeraAsignacion, primeraResolucion, volumen }) => ({
           periodo,
           indicadores: [
-            { nombre: 'Primera asignación', mediana: primeraAsignacion },
-            { nombre: 'Primera resolución', mediana: primeraResolucion },
+            { nombre: 'Mediana hasta primera asignación', mediana: primeraAsignacion },
+            { nombre: 'Mediana hasta primera resolución', mediana: primeraResolucion },
           ],
           volumen: [
-            { nombre: 'Creadas', total: volumen.creadas,
+            { nombre: 'Solicitudes creadas', total: volumen.creadas,
               parametros: { creadaDesde: periodo.desde, creadaHasta: periodo.hasta } },
             { nombre: 'Resueltas por primera vez', total: volumen.resueltasPrimeraVez,
               parametros: { hito: 'PRIMERA_RESOLUCION', hitoDesde: periodo.desde, hitoHasta: periodo.hasta } },
-            { nombre: 'Cerradas', total: volumen.cerradas,
+            { nombre: 'Solicitudes cerradas', total: volumen.cerradas,
               parametros: { hito: 'CIERRE', hitoDesde: periodo.desde, hitoHasta: periodo.hasta } },
           ],
         })),
@@ -123,7 +131,10 @@ export class Dashboard {
     this.recargaTiempos.next();
   }
 
-  protected ocupacion(carga: Carga): number {
-    return Math.min(100, carga.solicitudesActivas * 100 / carga.limite);
+  protected estadoCarga(carga: Carga): keyof typeof estadosCarga {
+    if (!carga.disponible) return 'indisponible';
+    if (carga.solicitudesActivas > carga.limite) return 'excedido';
+    if (carga.solicitudesActivas === carga.limite) return 'completo';
+    return 'disponible';
   }
 }

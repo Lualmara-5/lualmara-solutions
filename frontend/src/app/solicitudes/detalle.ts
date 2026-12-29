@@ -75,7 +75,7 @@ type OperacionDetalle = 'edicion' | 'estado' | 'comentario' | 'reasignacion' | '
   selector: 'app-detalle',
   imports: [DatePipe, Formulario, Asignar, Adjuntos, RouterLink],
   templateUrl: './detalle.html',
-  styleUrl: './detalle.css',
+  styleUrls: ['./detalle.css', './detalle-historial.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Detalle {
@@ -127,6 +127,15 @@ export class Detalle {
   protected readonly motivosCancelacion = motivosCancelacion;
   protected readonly nombresMotivo = nombreMotivoCancelacion;
   protected readonly motivoCancelacion = signal<MotivoCancelacion | ''>('');
+  protected readonly orientacionSeguimiento: Record<EstadoSolicitud, string> = {
+    PENDIENTE: 'La solicitud está en espera de asignación.',
+    ASIGNADA: 'La solicitud ya tiene responsable y está pendiente de iniciar la atención.',
+    EN_PROCESO: 'La solicitud está en atención. Consulta las novedades en Actividad.',
+    RESUELTA: 'Se registró una solución y está pendiente de confirmación.',
+    CERRADA: 'La solución fue confirmada y la solicitud quedó cerrada.',
+    REABIERTA: 'La solicitud se reabrió y está pendiente de retomar la atención.',
+    CANCELADA: 'La solicitud fue cancelada. El motivo quedó registrado en Actividad.',
+  };
   protected readonly orientacionCancelacion: Record<MotivoCancelacion, string> = {
     DUPLICADA: 'Explica por qué los dos registros corresponden a la misma necesidad del solicitante.',
     RETIRO_SOLICITADO: 'Indica cuándo y por qué canal se pidió el retiro. Incluye una referencia al mensaje si está disponible.',
@@ -199,6 +208,19 @@ export class Detalle {
     if (actual === 'CANCELADA') return ['CANCELADA'];
     return estadosSolicitud.filter((estado) => estado !== 'CANCELADA' &&
       estado !== (actual === 'REABIERTA' ? 'CERRADA' : 'REABIERTA'));
+  });
+  protected readonly eventosRecientes = computed(() => {
+    const vista = this.vista();
+    return vista.tipo === 'datos' && vista.actividad.tipo === 'datos'
+      ? [...vista.actividad.eventos].reverse()
+      : [];
+  });
+  protected readonly notaSeguimiento = computed(() => {
+    const estado = this.solicitud()?.estado;
+    if (estado !== 'RESUELTA' && estado !== 'CERRADA' && estado !== 'REABIERTA') return null;
+    const hito = estado === 'CERRADA' ? 'RESUELTA' : estado;
+    const evento = this.eventosRecientes().find((item) => item.tipo === 'ESTADO' && item.estadoNuevo === hito);
+    return evento?.mensaje?.trim() ? evento : null;
   });
   protected readonly puedeDecidir = computed(() => {
     const vista = this.vista();
@@ -336,14 +358,17 @@ export class Detalle {
   }
 
   protected abrirEdicion(): void {
+    if (!this.solicitud()?.puedeEditar || this.ocupado()) return;
     this.problema.set(null);
     this.confirmacion.set('');
     this.idEdicion.set(this.id());
+    this.enfocarAlRenderizar('#solicitud-titulo');
   }
 
   protected cerrarEdicion(): void {
     this.idEdicion.set(null);
     this.problema.set(null);
+    this.enfocarAlRenderizar('#editar-solicitud');
   }
 
   protected editar(datos: DatosSolicitud): void {
@@ -371,6 +396,7 @@ export class Detalle {
       this.problema.set(null);
       this.confirmacion.set('');
       this.idResolucion.set(this.id());
+      this.enfocarAlRenderizar('#solucion');
       return;
     }
     this.guardar(this.api.cambiarEstado(this.id(), destino), 'estado');
@@ -379,6 +405,7 @@ export class Detalle {
   protected cancelarResolucion(): void {
     this.idResolucion.set(null);
     this.problema.set(null);
+    this.enfocarAlRenderizar('#accion-atencion');
   }
 
   protected resolver(solucion: string): void {
@@ -408,7 +435,7 @@ export class Detalle {
     this.problema.set(null);
     this.confirmacion.set('');
     this.decisionPendiente.set({ id: this.id(), estado, revisionResolucion: solicitud.revisionResolucion });
-    this.enfocarAlRenderizar(estado === 'REABIERTA' ? '#motivo' : '#confirmacion-cierre');
+    this.enfocarAlRenderizar(estado === 'REABIERTA' ? '#motivo' : '#confirmar-cierre');
   }
 
   protected cancelarDecision(): void {
@@ -433,11 +460,13 @@ export class Detalle {
     this.problema.set(null);
     this.confirmacion.set('');
     this.idPeticionReasignacion.set(this.id());
+    this.enfocarAlRenderizar('#motivo-reasignacion');
   }
 
   protected cancelarPeticionReasignacion(): void {
     this.idPeticionReasignacion.set(null);
     this.problema.set(null);
+    this.enfocarAlRenderizar('#pedir-reasignacion');
   }
 
   protected pedirReasignacion(motivo: string): void {

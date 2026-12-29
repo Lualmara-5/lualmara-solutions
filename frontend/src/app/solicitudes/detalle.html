@@ -1,5 +1,5 @@
 <a class="volver" [routerLink]="bandeja()" [queryParams]="{ ambito: null, origen: null }" queryParamsHandling="merge">
-  <span class="icono icono-flecha" aria-hidden="true"></span>
+  <span class="ri-icono ri-volver" aria-hidden="true"></span>
   @switch (bandeja()) {
     @case ('/buscar') { Volver a resultados }
     @case ('/notificaciones') { Volver a notificaciones }
@@ -11,20 +11,60 @@
 @if (solicitud(); as actual) {
   <section class="panel resumen" aria-labelledby="titulo-detalle">
     <div class="resumen-texto">
-      <p class="referencia">Solicitud #{{ actual.id }}</p>
+      <div class="resumen-meta">
+        <p class="referencia mono">Solicitud #{{ actual.id }}</p>
+        <span class="estado" [attr.data-estado]="actual.estado">{{ nombres[actual.estado] }}@if (actual.esSolicitante && actual.estado === 'RESUELTA') { · Esperando confirmación }</span>
+        <span class="etiqueta-prioridad" [attr.data-prioridad]="actual.prioridad">
+          Prioridad {{ nombresPrioridad[actual.prioridad] }}
+        </span>
+      </div>
       <h1 #tituloDetalle id="titulo-detalle" tabindex="-1">{{ actual.titulo }}</h1>
-      <span class="estado" [attr.data-estado]="actual.estado">{{ nombres[actual.estado] }}@if (actual.esSolicitante && actual.estado === 'RESUELTA') { · Esperando confirmación }</span>
-      <span class="etiqueta-prioridad" [attr.data-prioridad]="actual.prioridad">
-        Prioridad {{ nombresPrioridad[actual.prioridad] }}
-      </span>
       @if (actual.reasignacionPendienteId) {
         <p class="reasignacion-pendiente">Reasignación pendiente</p>
       }
     </div>
     <div class="acciones-resumen">
-      @if (actual.puedeEditar && !editando() && !asignando() && !cancelando() && !cambiandoPrioridad()) {
-        <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()" (click)="abrirEdicion()">
-          Editar solicitud
+      @if (puedeDecidir()) {
+        @if (decision()?.estado === 'CERRADA') {
+          <div class="confirmacion-resumen">
+            <div class="acciones-resumen">
+              <button id="confirmar-cierre" type="button" class="boton boton-principal" [disabled]="!!ocupado()"
+                aria-describedby="confirmacion-cierre" (click)="enviarDecision()">Confirmar y cerrar</button>
+              <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
+                (click)="cancelarDecision()">Cancelar</button>
+            </div>
+            <p id="confirmacion-cierre">Al confirmar, se cerrará la solicitud.</p>
+          </div>
+        } @else if (!decision()) {
+          <button #respuestaSolucion id="responder-solucion" type="button" class="boton boton-principal" [disabled]="!!ocupado()"
+            (click)="abrirDecision('CERRADA')">
+            <span class="ri-icono ri-confirmar" aria-hidden="true"></span> Confirmar solución
+          </button>
+          @if (actual.responsable) {
+            <button id="abrir-reapertura" type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
+              (click)="abrirDecision('REABIERTA')">
+              <span class="ri-icono ri-reasignar" aria-hidden="true"></span> El problema continúa
+            </button>
+          }
+        }
+      }
+      @if (!resolviendo() && siguiente()) {
+        <button id="accion-atencion" type="button" class="boton boton-principal"
+          [disabled]="!!ocupado() || editando() || pidiendoReasignacion()" (click)="avanzar()">
+          @if (ocupado() === 'estado') {
+            Actualizando…
+          } @else if (siguiente() === 'EN_PROCESO') {
+            {{ actual.estado === 'REABIERTA' ? 'Retomar atención' : 'Iniciar atención' }}
+          } @else {
+            Marcar como resuelta
+          }
+        </button>
+      }
+      @if (actual.puedePedirReasignacion && !pidiendoReasignacion()) {
+        <button id="pedir-reasignacion" type="button" class="boton boton-secundario"
+          [disabled]="!!ocupado() || resolviendo() || asignando() || editando()"
+          (click)="abrirPeticionReasignacion()">
+          <span class="ri-icono ri-reasignar" aria-hidden="true"></span> Pedir reasignación
         </button>
       }
       @if (puedeAsignar() && !editando() && !cancelando() && !cambiandoPrioridad()) {
@@ -123,115 +163,66 @@
   }
 
   <div class="detalle-grid">
-    <section class="panel descripcion" aria-labelledby="detalle-datos">
-      @if (editando()) {
-        <h2 id="detalle-datos">Editar solicitud</h2>
-        <app-formulario-solicitud
-          [inicial]="actual"
-          [ocupado]="!!ocupado()"
-          [problema]="problema()"
-          (guardar)="editar($event)"
-          (cancelar)="cerrarEdicion()"
-        />
-      } @else {
-        <h2 id="detalle-datos">Descripción</h2>
-        <p class="descripcion-texto">{{ actual.descripcion }}</p>
-        <dl class="metadatos">
-          @if (actual.responsable; as responsable) {
-            <div>
-              <dt>Responsable</dt>
-              <dd>{{ responsable.nombre }}</dd>
-            </div>
+    <div class="detalle-columna">
+      <section class="panel seguimiento" aria-labelledby="detalle-estado">
+        <h2 id="detalle-estado">Seguimiento</h2>
+        @let etapas = pasos();
+        @let etapaActual = etapas.indexOf(actual.estado);
+        <ol class="progreso" role="list" aria-label="Etapas de la solicitud">
+          @for (estado of etapas; track estado; let indice = $index) {
+            <li
+              [class.paso-actual]="estado === actual.estado"
+              [class.paso-pasado]="indice < etapaActual"
+              [attr.data-estado]="estado"
+              [attr.aria-current]="estado === actual.estado ? 'step' : null"
+            >
+              <span aria-hidden="true" class="paso-marca"></span>
+              {{ nombres[estado] }}
+            </li>
           }
-          <div>
-            <dt>Categoría</dt>
-            <dd>{{ actual.categoria?.nombre ?? 'Sin categoría' }}</dd>
-          </div>
-          <div>
-            <dt>Fecha de creación</dt>
-            <dd>
-              <time [attr.datetime]="actual.fechaCreacion">{{
-                actual.fechaCreacion | date: 'd MMMM y, h:mm a'
-              }}</time>
-            </dd>
-          </div>
-        </dl>
-      }
-    </section>
+        </ol>
 
-    <aside class="panel seguimiento" aria-labelledby="detalle-estado">
-      <h2 id="detalle-estado">Seguimiento</h2>
-      <ol>
-        @for (estado of pasos(); track estado; let indice = $index) {
-          <li
-            [class.paso-actual]="estado === actual.estado"
-            [class.paso-pasado]="indice < pasos().indexOf(actual.estado)"
-            [attr.aria-current]="estado === actual.estado ? 'step' : null"
-          >
-            <span aria-hidden="true" class="paso-marca"></span>
-            {{ nombres[estado] }}
-          </li>
-        }
-      </ol>
-      @if (resolviendo() && siguiente() === 'RESUELTA') {
-        <form class="formulario-atencion" (submit)="$event.preventDefault(); resolver(solucion.value)">
-          <label for="solucion">Solución</label>
-          <textarea id="solucion" #solucion rows="4" maxlength="4000" required
-            placeholder="Describe cómo resolviste la solicitud"></textarea>
-          <button type="submit" class="boton boton-principal" [disabled]="!!ocupado()">
-            {{ ocupado() === 'estado' ? 'Guardando…' : 'Guardar solución y resolver' }}
-          </button>
-          <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
-            (click)="cancelarResolucion()">Cancelar</button>
-        </form>
-      } @else if (siguiente(); as destino) {
-        <button
-          type="button"
-          class="boton boton-principal"
-          [disabled]="!!ocupado() || editando() || pidiendoReasignacion()"
-          (click)="avanzar()"
-        >
-          @if (ocupado() === 'estado') {
-            Actualizando…
-          } @else if (destino === 'EN_PROCESO') {
-            {{ actual.estado === 'REABIERTA' ? 'Retomar atención' : 'Iniciar atención' }}
-          } @else {
-            Marcar como resuelta
-          }
-          <span class="icono icono-flecha icono-flecha-derecha" aria-hidden="true"></span>
-        </button>
-      }
-      @if (puedeDecidir()) {
-        @if (decision(); as elegida) {
-          @if (elegida.estado === 'REABIERTA') {
-            <form class="formulario-atencion" (submit)="$event.preventDefault(); enviarDecision(motivo.value)">
-              <label for="motivo">Motivo de reapertura</label>
-              <textarea id="motivo" #motivo rows="4" maxlength="4000" required
-                placeholder="Describe qué sigue fallando"></textarea>
-              <button type="submit" class="boton boton-principal" [disabled]="!!ocupado()">Reabrir solicitud</button>
-              <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
-                (click)="cancelarDecision()">Cancelar</button>
-            </form>
-          } @else {
-            <div class="formulario-atencion">
-              <p id="confirmacion-cierre" tabindex="-1">Al confirmar la solución, la solicitud quedará cerrada.</p>
-              <button type="button" class="boton boton-principal" [disabled]="!!ocupado()"
-                (click)="enviarDecision()">Confirmar y cerrar</button>
-              <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
-                (click)="cancelarDecision()">Cancelar</button>
+        @if (notaSeguimiento(); as nota) {
+          <div class="nota-seguimiento" [class.nota-reapertura]="nota.estadoNuevo === 'REABIERTA'">
+            <div class="evento-cabecera">
+              <strong>
+                <span class="ri-icono" [class.ri-reasignar]="nota.estadoNuevo === 'REABIERTA'"
+                  [class.ri-confirmar]="nota.estadoNuevo !== 'REABIERTA'" aria-hidden="true"></span>
+                {{ nota.estadoNuevo === 'REABIERTA' ? 'Reabierta por' : 'Solución registrada por' }} {{ nota.autor }}
+              </strong>
+              <time [attr.datetime]="nota.fecha">{{ nota.fecha | date: 'd MMM y, HH:mm' : '+0000' }} UTC</time>
             </div>
-          }
+            <p class="mensaje-evento">{{ nota.mensaje }}</p>
+          </div>
         } @else {
-          <button #respuestaSolucion id="responder-solucion" type="button" class="boton boton-principal" [disabled]="!!ocupado()"
-            (click)="abrirDecision('CERRADA')">Confirmar solución</button>
-          @if (actual.responsable) {
-            <button id="abrir-reapertura" type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
-              (click)="abrirDecision('REABIERTA')">El problema continúa</button>
-          }
+          <p class="nota-seguimiento nota-estado" [attr.data-estado]="actual.estado">
+            {{ orientacionSeguimiento[actual.estado] }}
+          </p>
         }
-      }
-      @if (actual.puedePedirReasignacion) {
-        @if (pidiendoReasignacion()) {
+
+        @if (resolviendo() && siguiente() === 'RESUELTA') {
+          <form class="formulario-atencion" (submit)="$event.preventDefault(); resolver(solucion.value)">
+            <label for="solucion">Solución</label>
+            <textarea id="solucion" #solucion rows="4" maxlength="4000" required
+              placeholder="Describe cómo resolviste la solicitud"></textarea>
+            <button type="submit" class="boton boton-principal" [disabled]="!!ocupado()">
+              {{ ocupado() === 'estado' ? 'Guardando…' : 'Guardar solución y resolver' }}
+            </button>
+            <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
+              (click)="cancelarResolucion()">Cancelar</button>
+          </form>
+        }
+        @if (puedeDecidir() && decision()?.estado === 'REABIERTA') {
+          <form class="formulario-atencion" (submit)="$event.preventDefault(); enviarDecision(motivo.value)">
+            <label for="motivo">Motivo de reapertura</label>
+            <textarea id="motivo" #motivo rows="4" maxlength="4000" required
+              placeholder="Describe qué sigue fallando"></textarea>
+            <button type="submit" class="boton boton-principal" [disabled]="!!ocupado()">Reabrir solicitud</button>
+            <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
+              (click)="cancelarDecision()">Cancelar</button>
+          </form>
+        }
+        @if (actual.puedePedirReasignacion && pidiendoReasignacion()) {
           <form class="formulario-atencion" (submit)="$event.preventDefault(); pedirReasignacion(motivoReasignacion.value)">
             <label for="motivo-reasignacion">Motivo de reasignación</label>
             <textarea id="motivo-reasignacion" #motivoReasignacion rows="4" maxlength="4000" required></textarea>
@@ -239,171 +230,225 @@
             <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
               (click)="cancelarPeticionReasignacion()">Cancelar</button>
           </form>
-        } @else {
-          <button type="button" class="boton boton-secundario" [disabled]="!!ocupado() || resolviendo() || asignando() || editando()"
-            (click)="abrirPeticionReasignacion()">Pedir reasignación</button>
         }
-      }
-    </aside>
-  </div>
-
-  @if (actual.reduccionCapacidad; as reduccion) {
-    <section class="panel actividad" aria-labelledby="titulo-capacidad">
-      <h2 id="titulo-capacidad">Capacidad temporal</h2>
-      <p>{{ reduccion.aprobada ? 'Reducción aprobada' : 'Reducción pendiente de aprobación' }}
-        · {{ reduccion.limite }} {{ reduccion.limite === 1 ? 'cupo' : 'cupos' }}</p>
-      <p class="mensaje-evento">{{ reduccion.motivo }}</p>
-      @if (!reduccion.aprobada && esCoordinador() && !actual.puedeCambiarEstado) {
-        <div class="acciones-resumen acciones-capacidad">
-          <button type="button" class="boton boton-principal" [disabled]="!!ocupado()"
-            (click)="decidirReduccion(reduccion.id, true)">Aprobar reducción</button>
-          <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
-            (click)="decidirReduccion(reduccion.id, false)">Rechazar reducción</button>
-        </div>
-      }
-    </section>
-  } @else if (actual.reduccionCapacidad === null && actual.puedeCambiarEstado && actual.estado === 'EN_PROCESO') {
-    <section class="panel actividad" aria-labelledby="titulo-capacidad">
-      <h2 id="titulo-capacidad">Capacidad temporal</h2>
-      @if (pidiendoReduccion()) {
-        <form class="formulario-atencion" (submit)="$event.preventDefault(); pedirReduccion(limite.value, motivoCapacidad.value)">
-          <label for="limite-temporal">Límite temporal</label>
-          <select id="limite-temporal" #limite>
-            <option value="1">1 cupo</option>
-            <option value="2">2 cupos</option>
-          </select>
-          <label for="motivo-capacidad">Motivo de la reducción</label>
-          <textarea id="motivo-capacidad" #motivoCapacidad rows="3" maxlength="4000" required></textarea>
-          <div class="acciones-resumen">
-            <button type="submit" class="boton boton-principal" [disabled]="!!ocupado()">Enviar reducción</button>
-            <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
-              (click)="cancelarReduccion()">Cancelar</button>
+      </section>
+      <section class="panel descripcion" aria-labelledby="detalle-datos">
+        @if (editando()) {
+          <h2 id="detalle-datos">Editar solicitud</h2>
+          <app-formulario-solicitud
+            [inicial]="actual"
+            [ocupado]="!!ocupado()"
+            [problema]="problema()"
+            (guardar)="editar($event)"
+            (cancelar)="cerrarEdicion()"
+          />
+        } @else {
+          <div class="seccion-cabecera">
+            <h2 id="detalle-datos">Descripción</h2>
+            @if (actual.puedeEditar && !asignando() && !cancelando() && !cambiandoPrioridad()) {
+              <button id="editar-solicitud" class="accion-texto" type="button" [disabled]="!!ocupado()"
+                (click)="abrirEdicion()">Editar</button>
+            }
           </div>
-        </form>
-      } @else {
-        <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
-          (click)="abrirReduccion()">Pedir reducción de cupos</button>
-      }
-    </section>
-  }
-
-  @if (resultado.tipo === 'datos') {
-    <app-adjuntos-solicitud #adjuntos [solicitud]="actual" (cambiaron)="actualizarActividad()" />
-
-    <section class="panel actividad" aria-labelledby="titulo-actividad">
-      <div class="actividad-cabecera">
-        <h2 id="titulo-actividad">Actividad</h2>
-        <button type="button" class="boton boton-secundario"
-          [disabled]="!!ocupado() || editando() || asignando() || resolviendo() || pidiendoReasignacion() || cancelando()"
-          (click)="reintentar()">Actualizar actividad</button>
-      </div>
-      @let actividad = resultado.actividad;
-      @if (actividad.tipo === 'cargando') {
-        <p role="status">Cargando actividad…</p>
-      } @else if (actividad.tipo === 'error') {
-        <p class="aviso aviso-error" role="alert">{{ actividad.detalle }}</p>
-      } @else {
-        <ol class="eventos">
-          @for (evento of actividad.eventos; track evento.clave) {
-            <li>
-              <div class="evento-cabecera">
-                <strong>{{ evento.autor }}</strong>
-                <time [attr.datetime]="evento.fecha">{{ evento.fecha | date: 'd MMM y, h:mm a' }}</time>
+          <p class="descripcion-texto">{{ actual.descripcion }}</p>
+          <dl class="metadatos">
+            <div>
+              <dt>Categoría</dt>
+              <dd>{{ actual.categoria?.nombre ?? 'Sin categoría' }}</dd>
+            </div>
+            @if (actual.responsable; as responsable) {
+              <div>
+                <dt>Responsable actual</dt>
+                <dd>{{ responsable.nombre }}</dd>
               </div>
-              @switch (evento.tipo) {
-                @case ('ADJUNTO_SUBIDO') {
-                  <p>Subió el adjunto {{ evento.adjuntoNombre }}.</p>
-                  @if (adjuntos.archivoDeEvento(evento.clave); as archivo) {
-                    <button #abrirArchivo class="boton boton-secundario boton-adjunto" type="button"
-                      [attr.aria-label]="'Ver vista previa de ' + archivo.nombre"
-                      (click)="adjuntos.abrirVistaPrevia(archivo, abrirArchivo)">
-                      Ver vista previa
-                    </button>
+            }
+
+            <div>
+              <dt>Fecha de creación</dt>
+              <dd>
+                <time [attr.datetime]="actual.fechaCreacion">{{
+                  actual.fechaCreacion | date: 'd MMM y, HH:mm' : '+0000'
+                }} UTC</time>
+              </dd>
+            </div>
+          </dl>
+        }
+      </section>
+    </div>
+
+    <div class="detalle-columna detalle-lateral">
+      <app-adjuntos-solicitud #adjuntos [solicitud]="actual" (cambiaron)="actualizarActividad()" />
+      @if (actual.reduccionCapacidad; as reduccion) {
+        <section class="panel capacidad" aria-labelledby="titulo-capacidad">
+          <h2 id="titulo-capacidad">Capacidad temporal</h2>
+          <p>{{ reduccion.aprobada ? 'Reducción aprobada' : 'Reducción pendiente de aprobación' }}
+            · {{ reduccion.limite }} {{ reduccion.limite === 1 ? 'cupo' : 'cupos' }}</p>
+          <p class="mensaje-evento">{{ reduccion.motivo }}</p>
+          @if (!reduccion.aprobada && esCoordinador() && !actual.puedeCambiarEstado) {
+            <div class="acciones-resumen acciones-capacidad">
+              <button type="button" class="boton boton-principal" [disabled]="!!ocupado()"
+                (click)="decidirReduccion(reduccion.id, true)">Aprobar reducción</button>
+              <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
+                (click)="decidirReduccion(reduccion.id, false)">Rechazar reducción</button>
+            </div>
+          }
+        </section>
+      } @else if (actual.reduccionCapacidad === null && actual.puedeCambiarEstado && actual.estado === 'EN_PROCESO') {
+        <section class="panel capacidad" aria-labelledby="titulo-capacidad">
+          <h2 id="titulo-capacidad">Capacidad temporal</h2>
+          @if (pidiendoReduccion()) {
+            <form class="formulario-atencion" (submit)="$event.preventDefault(); pedirReduccion(limite.value, motivoCapacidad.value)">
+              <label for="limite-temporal">Límite temporal</label>
+              <select id="limite-temporal" #limite>
+                <option value="1">1 cupo</option>
+                <option value="2">2 cupos</option>
+              </select>
+              <label for="motivo-capacidad">Motivo de la reducción</label>
+              <textarea id="motivo-capacidad" #motivoCapacidad rows="3" maxlength="4000" required></textarea>
+              <div class="acciones-resumen">
+                <button type="submit" class="boton boton-principal" [disabled]="!!ocupado()">Enviar reducción</button>
+                <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
+                  (click)="cancelarReduccion()">Cancelar</button>
+              </div>
+            </form>
+          } @else {
+            <button type="button" class="boton boton-secundario" [disabled]="!!ocupado()"
+              (click)="abrirReduccion()">Pedir reducción de cupos</button>
+          }
+        </section>
+      }
+    </div>
+
+    @if (resultado.tipo === 'datos') {
+      <section class="panel actividad detalle-actividad" aria-labelledby="titulo-actividad">
+        <div class="seccion-cabecera actividad-cabecera">
+          <h2 id="titulo-actividad">Actividad</h2>
+          <button type="button" class="accion-texto"
+            [disabled]="!!ocupado() || editando() || asignando() || resolviendo() || pidiendoReasignacion() || cancelando()"
+            (click)="reintentar()">Actualizar actividad</button>
+        </div>
+        @let actividad = resultado.actividad;
+        @if (actividad.tipo === 'cargando') {
+          <p role="status">Cargando actividad…</p>
+        } @else if (actividad.tipo === 'error') {
+          <p class="aviso aviso-error" role="alert">{{ actividad.detalle }}</p>
+        } @else {
+          <ol class="eventos">
+            @for (evento of eventosRecientes(); track evento.clave) {
+              <li>
+                <div class="evento-cabecera">
+                  <strong>
+                    {{ evento.autor }}
+                    @if (evento.tipo === 'COMENTARIO') {
+                      <span class="tipo-evento">· Comentario</span>
+                    } @else if (evento.estadoNuevo === 'RESUELTA') {
+                      <span class="tipo-evento tipo-solucion">· Solución registrada</span>
+                    } @else if (evento.tipo === 'ASIGNACION') {
+                      <span class="tipo-evento">· Asignó responsable</span>
+                    } @else if (evento.tipo === 'ADJUNTO_SUBIDO') {
+                      <span class="tipo-evento">· Subió un adjunto</span>
+                    }
+                  </strong>
+                  <time [attr.datetime]="evento.fecha">{{ evento.fecha | date: 'd MMM y, HH:mm' : '+0000' }} UTC</time>
+                </div>
+                @switch (evento.tipo) {
+                  @case ('ADJUNTO_SUBIDO') {
+                    @if (adjuntos.archivoDeEvento(evento.clave); as archivo) {
+                      <button #abrirArchivo class="boton boton-secundario boton-adjunto" type="button"
+                        [attr.aria-label]="'Ver vista previa de ' + archivo.nombre"
+                        (click)="adjuntos.abrirVistaPrevia(archivo, abrirArchivo)">
+                        <span class="ri-icono ri-lista" aria-hidden="true"></span>
+                        {{ archivo.nombre }}
+                      </button>
+                    } @else {
+                      <p>{{ evento.adjuntoNombre }}</p>
+                    }
                   }
-                }
-                @case ('ADJUNTO_RETIRADO') {
-                  <p>Retiró el adjunto {{ evento.adjuntoNombre }}.</p>
-                  @if (evento.mensaje) {
+                  @case ('ADJUNTO_RETIRADO') {
+                    <p>Retiró el adjunto {{ evento.adjuntoNombre }}.</p>
+                    @if (evento.mensaje) {
+                      <p class="mensaje-evento">{{ evento.mensaje }}</p>
+                    }
+                  }
+                  @case ('CAMBIO_PRIORIDAD') {
+                    @if (evento.prioridadAnterior && evento.prioridadNueva) {
+                      <p>Prioridad de {{ nombresPrioridad[evento.prioridadAnterior] }} a {{ nombresPrioridad[evento.prioridadNueva] }}</p>
+                    }
                     <p class="mensaje-evento">{{ evento.mensaje }}</p>
                   }
-                }
-                @case ('CAMBIO_PRIORIDAD') {
-                  @if (evento.prioridadAnterior && evento.prioridadNueva) {
-                    <p>Prioridad de {{ nombresPrioridad[evento.prioridadAnterior] }} a {{ nombresPrioridad[evento.prioridadNueva] }}</p>
+                  @case ('ASIGNACION') {
+                    <p>Asignó la solicitud a {{ evento.responsable }}.</p>
+                    @if (evento.categoriaAnterior !== evento.categoriaAsignada) {
+                      <p>Categoría: {{ evento.categoriaAnterior ?? 'Sin categoría' }} → {{ evento.categoriaAsignada }}</p>
+                    }
                   }
-                  <p class="mensaje-evento">{{ evento.mensaje }}</p>
-                }
-                @case ('ASIGNACION') {
-                  <p>Asignó la solicitud a {{ evento.responsable }}.</p>
-                  @if (evento.categoriaAnterior !== evento.categoriaAsignada) {
-                    <p>Categoría: {{ evento.categoriaAnterior ?? 'Sin categoría' }} → {{ evento.categoriaAsignada }}</p>
+                  @case ('ESTADO') {
+                    @if (evento.estadoAnterior && evento.estadoNuevo) {
+                      <p>{{ nombres[evento.estadoAnterior] }} → {{ nombres[evento.estadoNuevo] }}</p>
+                    }
+                    @if (evento.mensaje) {
+                      <p class="mensaje-evento">
+                        <strong>{{ evento.estadoNuevo === 'REABIERTA' ? 'Motivo de reapertura' : 'Solución' }}</strong>
+                        <br />{{ evento.mensaje }}
+                      </p>
+                    }
+                  }
+                  @case ('COMENTARIO') {
+                    <p class="mensaje-evento">{{ evento.mensaje }}</p>
+                  }
+                  @case ('PETICION_REASIGNACION') {
+                    <p>Pidió reasignar la solicitud.</p>
+                    <p class="mensaje-evento">{{ evento.mensaje }}</p>
+                  }
+                  @case ('REASIGNACION') {
+                    <p>Reasignó la solicitud de {{ evento.responsableAnterior }} a {{ evento.responsable }}.</p>
+                  }
+                  @case ('REASIGNACION_CANCELADA') {
+                    <p>Dejó sin efecto la petición de reasignación.</p>
+                  }
+                  @case ('CANCELACION') {
+                    @if (evento.estadoAnterior && evento.motivoCancelacion) {
+                      <p>{{ nombres[evento.estadoAnterior] }} → Cancelada · {{ nombresMotivo[evento.motivoCancelacion] }}</p>
+                    }
+                    <p class="mensaje-evento">{{ evento.mensaje }}</p>
+                    @if (evento.solicitudOriginalId; as originalId) {
+                      <a class="enlace-original" [routerLink]="['/solicitudes', originalId]"
+                        queryParamsHandling="preserve">Solicitud original #{{ originalId }}</a>
+                    }
+                  }
+                  @case ('PETICION_CAPACIDAD') {
+                    <p>Pidió reducir temporalmente sus cupos.</p>
+                    <p class="mensaje-evento">{{ evento.mensaje }}</p>
+                  }
+                  @case ('CAPACIDAD_APROBADA') {
+                    <p>Aprobó un límite temporal de {{ evento.mensaje }} {{ evento.mensaje === '1' ? 'cupo' : 'cupos' }}.</p>
+                  }
+                  @case ('CAPACIDAD_RECHAZADA') {
+                    <p>Rechazó la reducción de cupos.</p>
+                  }
+                  @case ('CAPACIDAD_FINALIZADA') {
+                    <p>Finalizó la reducción temporal asociada a este caso.</p>
                   }
                 }
-                @case ('ESTADO') {
-                  @if (evento.estadoAnterior && evento.estadoNuevo) {
-                    <p>{{ nombres[evento.estadoAnterior] }} → {{ nombres[evento.estadoNuevo] }}</p>
-                  }
-                  @if (evento.mensaje) {
-                    <p class="mensaje-evento">
-                      <strong>{{ evento.estadoNuevo === 'REABIERTA' ? 'Motivo de reapertura' : 'Solución' }}</strong>
-                      <br />{{ evento.mensaje }}
-                    </p>
-                  }
-                }
-                @case ('COMENTARIO') {
-                  <p class="mensaje-evento">{{ evento.mensaje }}</p>
-                }
-                @case ('PETICION_REASIGNACION') {
-                  <p>Pidió reasignar la solicitud.</p>
-                  <p class="mensaje-evento">{{ evento.mensaje }}</p>
-                }
-                @case ('REASIGNACION') {
-                  <p>Reasignó la solicitud de {{ evento.responsableAnterior }} a {{ evento.responsable }}.</p>
-                }
-                @case ('REASIGNACION_CANCELADA') {
-                  <p>Dejó sin efecto la petición de reasignación.</p>
-                }
-                @case ('CANCELACION') {
-                  @if (evento.estadoAnterior && evento.motivoCancelacion) {
-                    <p>{{ nombres[evento.estadoAnterior] }} → Cancelada · {{ nombresMotivo[evento.motivoCancelacion] }}</p>
-                  }
-                  <p class="mensaje-evento">{{ evento.mensaje }}</p>
-                  @if (evento.solicitudOriginalId; as originalId) {
-                    <a class="enlace-original" [routerLink]="['/solicitudes', originalId]"
-                      queryParamsHandling="preserve">Solicitud original #{{ originalId }}</a>
-                  }
-                }
-                @case ('PETICION_CAPACIDAD') {
-                  <p>Pidió reducir temporalmente sus cupos.</p>
-                  <p class="mensaje-evento">{{ evento.mensaje }}</p>
-                }
-                @case ('CAPACIDAD_APROBADA') {
-                  <p>Aprobó un límite temporal de {{ evento.mensaje }} {{ evento.mensaje === '1' ? 'cupo' : 'cupos' }}.</p>
-                }
-                @case ('CAPACIDAD_RECHAZADA') {
-                  <p>Rechazó la reducción de cupos.</p>
-                }
-                @case ('CAPACIDAD_FINALIZADA') {
-                  <p>Finalizó la reducción temporal asociada a este caso.</p>
-                }
-              }
-            </li>
-          } @empty {
-            <li class="actividad-vacia">Aún no hay actividad registrada.</li>
-          }
-        </ol>
-      }
-      @if (actual.puedeComentar) {
-        <form class="formulario-atencion" (submit)="$event.preventDefault(); comentar(comentario.value)">
-          <label for="comentario">Comentario</label>
-          <textarea id="comentario" #comentario rows="3" maxlength="4000" required></textarea>
-          <button type="submit" class="boton boton-principal" [disabled]="!!ocupado() || editando() || resolviendo()">
-            {{ ocupado() === 'comentario' ? 'Publicando…' : 'Publicar comentario' }}
-          </button>
-        </form>
-      }
-    </section>
-  }
+              </li>
+            } @empty {
+              <li class="actividad-vacia">Aún no hay actividad registrada.</li>
+            }
+          </ol>
+        }
+        @if (actual.puedeComentar) {
+          <form class="formulario-atencion formulario-comentario" (submit)="$event.preventDefault(); comentar(comentario.value)">
+            <label for="comentario">Agregar comentario</label>
+            <textarea id="comentario" #comentario rows="3" maxlength="4000" required
+              placeholder="Escribe un comentario para el historial del caso"></textarea>
+            <button type="submit" class="boton boton-secundario" [disabled]="!!ocupado() || editando() || resolviendo()">
+              {{ ocupado() === 'comentario' ? 'Publicando…' : 'Publicar comentario' }}
+            </button>
+          </form>
+        }
+      </section>
+    }
+  </div>
 } @else if (resultado.tipo === 'cargando') {
   <div class="panel estado-vista" role="status"><p>Cargando solicitud…</p></div>
 } @else if (resultado.tipo === 'no-encontrada') {

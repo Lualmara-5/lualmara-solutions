@@ -1,12 +1,50 @@
 .identidad {
   padding: clamp(1.25rem, 4vw, 2.2rem);
 }
-.entrada {
-  max-width: 28rem;
-  margin: clamp(1rem, 6vw, 4rem) auto 0;
+.acceso {
+  display: grid;
+  align-content: center;
+  gap: 1.4rem;
+  width: min(100%, 26rem);
+  min-height: calc(100dvh - 4.5rem);
+  margin-inline: auto;
+}
+.acceso-marca {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  text-align: center;
+  color: var(--secundario);
+  font-size: 0.88rem;
+}
+.acceso-marca .marca-icono { width: 44px; height: 44px; }
+.acceso-marca .ri-icono { width: 1.4rem; height: 1.4rem; }
+.nombre-marca {
+  color: var(--texto);
+  font: 700 clamp(1.25rem, 5vw, 1.65rem) var(--titulos);
+}
+.entrada h1 { font-size: 1.4rem; margin-bottom: 1rem; }
+.campo-acceso { position: relative; }
+.campo-acceso .ri-icono {
+  position: absolute;
+  inset-inline-start: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--contorno);
+  pointer-events: none;
+}
+.campo-acceso input { padding-inline-start: 2.15rem; }
+@media (max-width: 520px) {
+  .acceso { min-height: calc(100dvh - 3rem); }
+  .acceso-marca {
+    display: flex;
+    align-items: center;
+    text-align: start;
+  }
 }
 .perfil {
-  max-width: 44rem;
+  max-width: 42rem;
+  margin-inline: auto;
 }
 h1 {
   font-size: clamp(1.55rem, 4vw, 2rem);
@@ -27,9 +65,9 @@ label, dt {
 input {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #9caec0;
+  border: 1px solid var(--borde);
   padding: 0.55rem 0.7rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radio);
   color: var(--texto);
 }
 #ayuda-usuario {
@@ -61,15 +99,54 @@ dd {
 .roles li {
   padding: 0.25rem 0.6rem;
   border-radius: 0.4rem;
-  color: #234f87;
-  background: #e9f2fc;
+  color: var(--primario-oscuro);
+  background: var(--primario-suave);
   font-size: 0.85rem;
   font-weight: 600;
 }
-.disponibilidad-perfil {
-  margin-top: 1.5rem;
-  border-top: 1px solid var(--borde);
-  padding-top: 1rem;
+.cabecera-perfil {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+.cabecera-perfil h2 { font-size: 1.2rem; }
+.cabecera-perfil p { color: var(--secundario); font-size: 0.87rem; }
+.avatar-perfil {
+  display: grid;
+  flex: 0 0 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primario-suave);
+  color: var(--primario-oscuro);
+  font: 700 1.15rem var(--titulos);
+}
+.datos-perfil dl > div { padding-bottom: 0; }
+.disponibilidad-perfil { margin-top: 1rem; }
+.estado-perfil {
+  display: inline-block;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  color: var(--secundario);
+  background: var(--superficie);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.perfil-disponible {
+  color: var(--exito-texto);
+  background: var(--exito-suave);
+}
+.cupos-perfil {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border-radius: var(--radio);
+  background: var(--superficie);
 }
 
 .disponibilidad-perfil h2 {

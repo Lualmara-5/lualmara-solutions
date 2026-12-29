@@ -6,7 +6,7 @@
         (click)="abierto.emit()">
         <div class="identidad">
           <strong>{{ resultado.titulo }}</strong>
-          <span>#{{ resultado.id }} · {{ resultado.categoria ?? 'Sin categoría' }}</span>
+          <span><span class="mono">#{{ resultado.id }}</span> · {{ resultado.categoria ?? 'Sin categoría' }}</span>
         </div>
         <div class="etiquetas">
           <span class="estado" [attr.data-estado]="resultado.estado">{{ estados[resultado.estado] }}</span>

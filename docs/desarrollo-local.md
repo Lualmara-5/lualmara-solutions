@@ -44,6 +44,17 @@ Cada cuenta de la siguiente tabla tiene los roles de Trabajador y Responsable.
 3. Entra como `secadavid` y busca **Demo · Certificado por asignar** para cambiar su prioridad y asignarlo. Busca **Demo · Solicitud de otra cuenta** y repite la búsqueda como `luimartinezra` para comprobar el permiso.
 4. Entra como `dagarzon` para pasar de **Mis solicitudes** a **Solicitudes asignadas** con la misma cuenta.
 
+En **Dashboard → Carga actual del equipo**, la demo incluye estos ejemplos:
+
+| Responsable | Casos activos / Cupo | Estado |
+| --- | --- | --- |
+| Paula Buriticá | 1 / 3 | Disponible |
+| Andrés López | 3 / 3 | Cupo completo |
+| Sofía Castro | 2 / 1 | Sobre el cupo, con una reducción temporal aprobada |
+| Diego Vargas | 1 / 3 | Indisponible por elección, con dos cupos libres |
+
+Al iniciar la demo, el script agrega los tres ejemplos nuevos una sola vez a la base existente. Puedes seguir usando tus solicitudes y cuentas de prueba.
+
 ## Identidad, acceso y perfil
 
 Configura `CORPORATE_DOMAIN` en el backend. El valor predeterminado para desarrollo es `empresaficticia.com`. En el inicio de sesión, el usuario de `luimartinezra@empresaficticia.com` es `luimartinezra`. **Mi perfil** muestra el correo completo y los roles.

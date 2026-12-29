@@ -16,6 +16,14 @@ export class App {
   private readonly sesion = inject(Sesion);
   private readonly router = inject(Router);
   protected readonly perfil = this.sesion.perfil;
+  protected readonly menuAbierto = signal(false);
+
+  protected cerrarMenu(): void {
+    if (!this.menuAbierto()) return;
+    this.menuAbierto.set(false);
+    document.querySelector<HTMLButtonElement>('.menu-movil')?.focus();
+  }
+
   protected readonly saliendo = signal(false);
   protected readonly falloSalida = signal(false);
   protected readonly coincidencia = {
@@ -24,6 +32,7 @@ export class App {
 
   protected salir(): void {
     if (this.saliendo()) return;
+    this.menuAbierto.set(false);
     this.saliendo.set(true);
     this.falloSalida.set(false);
     this.sesion.salir().pipe(finalize(() => this.saliendo.set(false))).subscribe({

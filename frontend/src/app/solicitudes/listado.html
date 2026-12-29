@@ -1,18 +1,12 @@
 <section class="portada" aria-labelledby="titulo-listado">
-  <div class="portada-copy">
-    <h1 id="titulo-listado">{{ titulo }}</h1>
-  </div>
-  <div class="portada-ilustracion" aria-hidden="true">
-    <div class="ficha ficha-atras"></div>
-    <div class="ficha ficha-frente"><i></i><i></i><i></i></div>
-  </div>
+  <h1 id="titulo-listado">{{ titulo }}</h1>
   @if (ambito === 'PROPIAS') {
     <a
       class="boton boton-principal portada-accion"
       routerLink="/solicitudes/nueva"
       queryParamsHandling="preserve"
     >
-      <span class="icono icono-mas" aria-hidden="true"></span>
+      <span class="ri-icono ri-mas" aria-hidden="true"></span>
       Nueva solicitud
     </a>
   }
@@ -26,6 +20,7 @@
         [queryParams]="parametros(acceso.parametros)"
         routerLinkActive="pendiente-activo" [routerLinkActiveOptions]="{ exact: true }"
         ariaCurrentWhenActive="page" (click)="restaurarBorrador()">
+        <span class="pendiente-icono ri-icono {{ acceso.icono }}" [attr.data-tipo]="acceso.clave" aria-hidden="true"></span>
         <span>{{ acceso.nombre }}</span>
         @if (resumen) {
           <strong>{{ resumen.pendientes[acceso.clave] | number }}</strong>
@@ -45,7 +40,7 @@
   @let resultado = vista();
   <header class="bandeja-cabecera">
     <div>
-      <h2 id="titulo-bandeja">Bandeja de solicitudes</h2>
+      <h2 id="titulo-bandeja" class="solo-lector">Bandeja de solicitudes</h2>
       @if (resultado.tipo === 'datos') {
         <p class="total" aria-live="polite">
           {{ resultado.pagina.totalElementos | number }}
@@ -54,9 +49,25 @@
       }
     </div>
     @let actual = borrador();
-    <form class="filtros" [class.filtros-coordinacion]="ambito === 'TODAS'" (submit)="aplicarFiltros($event)">
+    <div class="filtros-movil">
+      <button class="boton boton-secundario" type="button" aria-controls="filtros-bandeja"
+        [attr.aria-expanded]="filtrosVisibles()" (click)="filtrosVisibles.set(!filtrosVisibles())">
+        <span class="ri-icono ri-filtro" aria-hidden="true"></span>
+        Filtros@if (cantidadFiltros()) { <span class="mono">({{ cantidadFiltros() }})</span> }
+      </button>
+      @if (filtro().filtros.estado; as estado) {
+        <span class="estado" [attr.data-estado]="estado">{{ nombres[estado] }}</span>
+      }
+      @if (filtro().filtros.prioridad; as prioridad) {
+        <span class="etiqueta-prioridad" [attr.data-prioridad]="prioridad">{{ nombresPrioridad[prioridad] }}</span>
+      }
+      @if (hayFiltros()) {
+        <button class="boton boton-secundario" type="button" (click)="limpiarFiltros()">Limpiar filtros</button>
+      }
+    </div>
+    <form id="filtros-bandeja" class="filtros" [class.filtros-visibles]="filtrosVisibles()" [class.filtros-coordinacion]="ambito === 'TODAS'" (submit)="aplicarFiltros($event)">
       @if (ambito === 'TODAS') {
-        <div class="filtro filtro-busqueda">
+        <div class="filtro">
           <label for="filtro-busqueda">Buscar solicitudes</label>
           <input id="filtro-busqueda" type="search" maxlength="200" placeholder="ID, título o descripción"
             #busqueda [value]="actual.q" (input)="editarFiltro('q', busqueda.value)" />
@@ -113,6 +124,7 @@
             }
           </select>
         </div>
+        <hr class="separador-filtros" />
         <fieldset class="filtro-fechas">
           <legend>Período (UTC)</legend>
           @let fechaDesde = actual.hito ? actual.hitoDesde : actual.creadaDesde;
@@ -208,18 +220,15 @@
             @for (solicitud of pagina.contenido; track solicitud.id) {
               <tr role="row">
                 <td role="cell" class="col-solicitud">
-                  <span class="solicitud-marca" aria-hidden="true">
-                    <span class="icono icono-lista"></span>
-                  </span>
                   <div class="solicitud-texto">
                     <strong>{{ solicitud.titulo }}</strong>
-                    <span>#{{ solicitud.id }} · {{ solicitud.categoria?.nombre ?? 'Sin categoría' }}</span>
+                    <span><span class="mono">#{{ solicitud.id }}</span> · {{ solicitud.categoria?.nombre ?? 'Sin categoría' }}</span>
                     @if (ambito === 'TODAS') {
                       <span>{{ solicitud.responsable?.nombre ?? 'Sin responsable' }}</span>
                     }
-                    @if (solicitud.reasignacionPendienteId) { <span>Reasignación pendiente</span> }
+                    @if (solicitud.reasignacionPendienteId) { <span class="pendiente-operativo">Reasignación pendiente</span> }
                     @if (solicitud.reduccionCapacidad && !solicitud.reduccionCapacidad.aprobada) {
-                      <span>Reducción de cupos pendiente</span>
+                      <span class="pendiente-operativo">Reducción de cupos pendiente</span>
                     }
                   </div>
                 </td>
@@ -248,7 +257,7 @@
                   >
                     <span>Ver detalle</span
                     ><span
-                      class="icono icono-flecha icono-flecha-derecha"
+                      class="ri-icono ri-siguiente"
                       aria-hidden="true"
                     ></span>
                   </a>
@@ -260,7 +269,7 @@
       } @else {
         <div class="estado-vista">
           <span class="estado-icono" aria-hidden="true"
-            ><span class="icono icono-lista"></span
+            ><span class="ri-icono ri-lista"></span
           ></span>
           @if (pagina.totalElementos > 0) {
             <h2>No hay solicitudes en esta página</h2>

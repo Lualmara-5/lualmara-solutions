@@ -1,19 +1,33 @@
 <a class="salto" href="#contenido-principal" (click)="$event.preventDefault(); principal.focus()">
   Ir al contenido
 </a>
-<header class="barra">
+<header class="barra" [class.barra-publica]="!perfil()">
   <div class="barra-interior">
+    @if (perfil()) {
+      <button type="button" class="boton-icono menu-movil" aria-label="Menú de navegación"
+        aria-controls="navegacion-principal" [attr.aria-expanded]="menuAbierto()"
+        (click)="menuAbierto.set(!menuAbierto())" (keydown.escape)="cerrarMenu()">
+        <span class="ri-icono ri-menu" aria-hidden="true"></span>
+      </button>
+    }
     <a class="marca" routerLink="/" aria-label="Lualmara Solutions, inicio">
-      <span class="marca-icono" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="marca-icono" aria-hidden="true"><span class="ri-icono ri-marca" aria-hidden="true"></span></span>
       <span>Lualmara <strong>Solutions</strong></span>
     </a>
     @if (perfil()) {
       <app-buscador-solicitudes />
       <div class="cuenta">
-        <a routerLink="/perfil" routerLinkActive="activo" ariaCurrentWhenActive="page">Mi perfil</a>
+
+        <a class="perfil-enlace boton-icono" (click)="menuAbierto.set(false)" routerLink="/perfil" routerLinkActive="activo" ariaCurrentWhenActive="page" aria-label="Mi perfil">
+          <span class="avatar" aria-hidden="true">{{ perfil()?.nombre?.slice(0, 1) }}</span>
+          <span class="texto-perfil">Mi perfil</span>
+        </a>
         <app-campana />
-        <button type="button" (click)="salir()" [disabled]="saliendo()">
-          {{ saliendo() ? 'Saliendo…' : 'Cerrar sesión' }}
+        <button type="button" class="boton-icono" (click)="salir()" [disabled]="saliendo()"
+          [attr.aria-label]="saliendo() ? 'Saliendo…' : 'Cerrar sesión'" title="Cerrar sesión">
+          <span class="ri-icono ri-salir" aria-hidden="true"></span>
+          <span class="texto-salir">
+          {{ saliendo() ? 'Saliendo…' : 'Cerrar sesión' }}</span>
         </button>
       </div>
     }
@@ -21,31 +35,40 @@
 </header>
 <div class="estructura" [class.con-sesion]="perfil()">
   @if (perfil(); as cuenta) {
-    <nav aria-label="Navegación principal">
+    @if (menuAbierto()) {
+      <button type="button" class="fondo-menu" aria-label="Cerrar menú" tabindex="-1"
+        (click)="cerrarMenu()"></button>
+    }
+    <nav id="navegacion-principal" class="navegacion" aria-label="Navegación principal"
+      [class.menu-abierto]="menuAbierto()" (keydown.escape)="cerrarMenu()">
       @if (cuenta.roles.includes('TRABAJADOR')) {
-        <a routerLink="/solicitudes" routerLinkActive="activo"
+        <a (click)="menuAbierto.set(false)" routerLink="/solicitudes" routerLinkActive="activo"
           [routerLinkActiveOptions]="coincidencia" ariaCurrentWhenActive="page">
-          <span class="icono icono-lista" aria-hidden="true"></span> Mis solicitudes
+          <span class="ri-icono ri-lista" aria-hidden="true"></span> Mis solicitudes
         </a>
-        <a routerLink="/solicitudes/nueva" routerLinkActive="activo" ariaCurrentWhenActive="page">
-          <span class="icono icono-mas" aria-hidden="true"></span> Nueva solicitud
+        <a (click)="menuAbierto.set(false)" routerLink="/solicitudes/nueva" routerLinkActive="activo" ariaCurrentWhenActive="page">
+          <span class="ri-icono ri-mas" aria-hidden="true"></span> Nueva solicitud
         </a>
       }
       @if (cuenta.roles.includes('COORDINADOR')) {
-        <a routerLink="/dashboard" routerLinkActive="activo"
-          [routerLinkActiveOptions]="coincidencia" ariaCurrentWhenActive="page">Dashboard</a>
-        <a routerLink="/solicitudes/todas" routerLinkActive="activo" ariaCurrentWhenActive="page">
-          <span class="icono icono-lista" aria-hidden="true"></span> Todas las solicitudes
+        <a (click)="menuAbierto.set(false)" routerLink="/dashboard" routerLinkActive="activo"
+          [routerLinkActiveOptions]="coincidencia" ariaCurrentWhenActive="page"><span class="ri-icono ri-panel" aria-hidden="true"></span> Dashboard</a>
+        <a (click)="menuAbierto.set(false)" routerLink="/solicitudes/todas" routerLinkActive="activo" ariaCurrentWhenActive="page">
+          <span class="ri-icono ri-lista" aria-hidden="true"></span> Todas las solicitudes
         </a>
       }
       @if (cuenta.roles.includes('RESPONSABLE')) {
-        <a routerLink="/solicitudes/asignadas" routerLinkActive="activo" ariaCurrentWhenActive="page">
-          <span class="icono icono-lista" aria-hidden="true"></span> Solicitudes asignadas
+        <a (click)="menuAbierto.set(false)" routerLink="/solicitudes/asignadas" routerLinkActive="activo" ariaCurrentWhenActive="page">
+          <span class="ri-icono ri-lista" aria-hidden="true"></span> Solicitudes asignadas
         </a>
       }
       @if (cuenta.roles.includes('ADMINISTRADOR')) {
-        <a routerLink="/usuarios" routerLinkActive="activo" ariaCurrentWhenActive="page">Usuarios</a>
+        <a (click)="menuAbierto.set(false)" routerLink="/usuarios" routerLinkActive="activo" ariaCurrentWhenActive="page"><span class="ri-icono ri-usuarios" aria-hidden="true"></span> Usuarios</a>
       }
+      <div class="navegacion-cuenta">
+        <span class="avatar" aria-hidden="true">{{ cuenta.nombre.slice(0, 1) }}</span>
+        <div><strong>{{ cuenta.nombre }}</strong><span>{{ cuenta.correo }}</span></div>
+      </div>
     </nav>
   }
   <main #principal id="contenido-principal" class="ancho contenido" tabindex="-1">

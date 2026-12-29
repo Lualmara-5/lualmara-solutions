@@ -21,8 +21,8 @@ input,
 textarea {
   padding: 0.72rem 0.8rem;
   width: 100%;
-  border-radius: 0.55rem;
-  border: 1px solid #c9d7e4;
+  border-radius: var(--radio);
+  border: 1px solid var(--borde);
   background: #fbfcfe;
   color: var(--texto);
   font-size: 0.94rem;
@@ -38,7 +38,7 @@ textarea::placeholder {
 select[aria-invalid='true'],
 input[aria-invalid='true'],
 textarea[aria-invalid='true'] {
-  border-color: #b34438;
+  border-color: var(--error);
 }
 .auxiliar {
   display: flex;
@@ -49,12 +49,13 @@ textarea[aria-invalid='true'] {
   font-size: 0.74rem;
 }
 .contador {
+  font-family: var(--mono);
   margin-left: auto;
   color: var(--secundario);
   font-variant-numeric: tabular-nums;
 }
 .mensaje {
-  color: #8d291e;
+  color: var(--error-texto);
 }
 .error-formulario {
   margin-top: 1rem;

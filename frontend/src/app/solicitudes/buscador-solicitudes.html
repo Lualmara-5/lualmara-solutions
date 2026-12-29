@@ -1,15 +1,16 @@
 <button #lupa type="button" class="lupa-movil" aria-label="Buscar solicitudes"
   aria-controls="busqueda-cabecera" [attr.aria-expanded]="desplegado()" (click)="alternar()">
-  <span class="icono-busqueda" aria-hidden="true"></span>
+  <span class="ri-icono ri-buscar icono-busqueda" aria-hidden="true"></span>
 </button>
 
 <form id="busqueda-cabecera" class="formulario" role="search" aria-label="Buscar solicitudes"
   [class.desplegado]="desplegado()" (submit)="buscar($event)">
   <div class="entrada">
+    <span class="ri-icono ri-buscar icono-campo" aria-hidden="true"></span>
     <input #campo type="search" maxlength="200" autocomplete="off" aria-label="Buscar por ID, título o descripción"
       placeholder="Buscar solicitudes" [value]="texto()" (input)="escribir(campo.value)" (focus)="mostrar.set(true)" />
     <button class="enviar" type="submit" aria-label="Ver resultados de búsqueda" [disabled]="!consulta()">
-      <span class="icono-busqueda" aria-hidden="true"></span>
+      <span class="ri-icono ri-buscar icono-busqueda" aria-hidden="true"></span>
     </button>
   </div>
   @if (mostrar() && consulta(); as q) {

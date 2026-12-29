@@ -10,9 +10,9 @@
   min-width: 2.55rem;
   min-height: 2.55rem;
   list-style: none;
-  color: white;
-  background: #203a55;
-  border: 1px solid #71879b;
+  color: var(--secundario);
+  background: transparent;
+  border: 0;
   border-radius: 0.5rem;
   cursor: pointer;
 }
@@ -23,37 +23,8 @@
 
 .campana:hover,
 details[open] .campana {
-  background: #294660;
-}
-
-.icono-campana {
-  position: relative;
-  width: 0.92rem;
-  height: 0.89rem;
-  border: 2px solid currentColor;
-  border-radius: 0.55rem 0.55rem 0.18rem 0.18rem;
-}
-
-.icono-campana::before,
-.icono-campana::after {
-  content: '';
-  position: absolute;
-  background: currentColor;
-}
-
-.icono-campana::before {
-  bottom: -2px;
-  inset-inline: -0.26rem;
-  height: 2px;
-  border-radius: 1rem;
-}
-
-.icono-campana::after {
-  bottom: -0.37rem;
-  left: calc(50% - 0.16rem);
-  width: 0.32rem;
-  height: 0.18rem;
-  border-radius: 0 0 0.15rem 0.15rem;
+  background: var(--superficie);
+  color: var(--primario);
 }
 
 .contador {
@@ -63,7 +34,7 @@ details[open] .campana {
   min-width: 1.16rem;
   padding: 0.08rem 0.24rem;
   border-radius: 1rem;
-  background: #ab392e;
+  background: var(--operativo);
   color: white;
   text-align: center;
   font-weight: 750;
@@ -71,7 +42,7 @@ details[open] .campana {
 }
 
 .desplegable {
-  --foco: var(--petroleo);
+  --foco: var(--primario);
   position: absolute;
   z-index: 4;
   top: calc(100% + 0.55rem);
@@ -79,21 +50,17 @@ details[open] .campana {
   width: min(22rem, calc(100vw - 2rem));
   max-height: min(29rem, calc(100dvh - 8rem));
   overflow: auto;
+  padding: 1rem;
   border: 1px solid var(--borde);
   border-radius: 0.7rem;
   background: white;
   color: var(--texto);
-  box-shadow: 0 0.7rem 1.8rem #0e1f3650;
-}
-
-h2,
-.mensaje,
-.ver-todas {
-  padding: 0.75rem;
+  box-shadow: var(--sombra-flotante);
 }
 
 h2 {
   font-size: 1rem;
+  margin-bottom: 0.75rem;
 }
 
 .mensaje {
@@ -101,12 +68,13 @@ h2 {
 }
 
 .reintentar {
-  margin: 0 0.75rem 0.5rem;
+  margin-top: 0.75rem;
 }
 
 .ver-todas {
   display: block;
-  color: var(--petroleo);
+  margin-top: 0.75rem;
+  color: var(--primario);
   font-weight: 750;
 }
 
@@ -114,13 +82,14 @@ h2 {
   text-decoration: underline;
 }
 
-@media (max-width: 660px) {
+@media (max-width: 900px) {
   :host {
     position: static;
   }
 
   .desplegable {
     top: 100%;
-    right: 1rem;
+    inset-inline: 1rem;
+    width: auto;
   }
 }

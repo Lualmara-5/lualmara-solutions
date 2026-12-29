@@ -1,6 +1,7 @@
 <section aria-labelledby="titulo-usuarios">
   <header class="cabecera-usuarios">
     <h1 id="titulo-usuarios">Usuarios</h1>
+    <p>Administra los roles de Coordinador y Responsable de las cuentas registradas.</p>
   </header>
 
   @if (confirmacion()) {
@@ -39,6 +40,7 @@
               @let accion = cuenta.roles.includes(rol) ? 'Quitar' : 'Agregar';
               <button
                 class="boton boton-secundario"
+                [class.rol-activo]="cuenta.roles.includes(rol)"
                 type="button"
                 [disabled]="guardando() !== null"
                 [attr.aria-label]="accion + ' ' + nombres[rol] + ' a ' + cuenta.usuario"
